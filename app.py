@@ -1,191 +1,196 @@
 #!/usr/bin/env python3
-"""Streamlit web dashboard for SOHAS Weapon Classification SVM model."""
+"""Compare three trained SOHAS classifiers with one uploaded image."""
 
 from __future__ import annotations
 
-import warnings
+from hashlib import sha256
+from html import escape
 from pathlib import Path
-
-warnings.filterwarnings("ignore")
 
 import cv2
 import joblib
-import numpy as np
-import pandas as pd
-from PIL import Image
-from scipy.special import softmax
-from skimage.feature import hog
 import streamlit as st
 
-st.set_page_config(
-    page_title="SOHAS Weapon Classification - SVM Dashboard",
-    page_icon="🛡️",
-    layout="wide",
-)
+from inference import CLASS_NAMES, Prediction, compare_image, decode_image, deployed_models
 
-CLASSES = ["billete", "knife", "monedero", "pistol", "smartphone", "tarjeta"]
-CLASS_INFO = {
-    "knife": {"vi": "Dao / Vũ khí lạnh", "type": "VŨ KHÍ NGUY HIỂM", "is_weapon": True},
-    "pistol": {"vi": "Súng ngắn / Vũ khí nóng", "type": "VŨ KHÍ NGUY HIỂM", "is_weapon": True},
-    "smartphone": {"vi": "Điện thoại", "type": "Đồ vật thông thường", "is_weapon": False},
-    "tarjeta": {"vi": "Thẻ ATM / Thẻ từ", "type": "Đồ vật thông thường", "is_weapon": False},
-    "billete": {"vi": "Tiền giấy", "type": "Đồ vật thông thường", "is_weapon": False},
-    "monedero": {"vi": "Ví tiền / Bóp", "type": "Đồ vật thông thường", "is_weapon": False},
-}
+ROOT = Path(__file__).resolve().parent
+MODELS = deployed_models(ROOT)
 
-HOG_CONFIG = {
-    "orientations": 9,
-    "pixels_per_cell": (8, 8),
-    "cells_per_block": (2, 2),
-    "block_norm": "L2-Hys",
-}
+st.set_page_config(page_title="SOHAS · Nhận diện vật thể", layout="wide")
 
-
-@st.cache_resource
-def load_pipeline(model_path: str):
-    return joblib.load(model_path)
-
-
-def predict(img_bgr: np.ndarray, pipeline) -> dict:
-    h, w = img_bgr.shape[:2]
-    interp = cv2.INTER_AREA if (w > 224 or h > 224) else cv2.INTER_LINEAR
-    resized = cv2.resize(img_bgr, (224, 224), interpolation=interp)
-    gray = cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY)
-    feat = hog(gray, **HOG_CONFIG).astype(np.float32).reshape(1, -1)
-
-    pred_idx = int(pipeline.predict(feat)[0])
-    scores = pipeline.decision_function(feat)[0]
-    probs = softmax(scores)
-
-    results = []
-    for i, cname in enumerate(CLASSES):
-        results.append({
-            "class": cname,
-            "name_vi": CLASS_INFO[cname]["vi"],
-            "type": CLASS_INFO[cname]["type"],
-            "is_weapon": CLASS_INFO[cname]["is_weapon"],
-            "score": float(scores[i]),
-            "prob": float(probs[i]),
-        })
-    results.sort(key=lambda x: x["prob"], reverse=True)
-    return {
-        "pred_class": CLASSES[pred_idx],
-        "top": results[0],
-        "all": results,
+STYLE = """
+<style>
+    .stMainBlockContainer, .block-container {
+        max-width: 1280px;
+        padding-top: 2rem;
+        padding-bottom: 2rem;
     }
+    h1 { font-size: clamp(1.8rem, 3vw, 2.5rem); letter-spacing: -0.025em; }
+    h3 { font-size: 1.15rem; }
+    [data-testid="stImage"] img { max-height: 280px; object-fit: contain; }
+    .result-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+    .result-table th, .result-table td {
+        padding: 1rem .75rem; text-align: left; overflow-wrap: anywhere;
+        border: none; border-bottom: 1px solid #e1e7f0;
+    }
+    .result-table th { color: #58677b; font-size: .85rem; font-weight: 500; }
+    .result-table td { font-size: 1rem; vertical-align: middle; }
+    .result-table td:last-child { font-variant-numeric: tabular-nums; }
+    .weapon-label { color: #a33025; font-weight: 600; }
+    .result-table small { display: block; color: #58677b; font-size: .75rem; }
+    @media (max-width: 640px) {
+        .result-table th, .result-table td { padding: .8rem .4rem; }
+        .result-table td { font-size: .9rem; }
+    }
+    [data-testid="stCaptionContainer"] { overflow-wrap: anywhere; }
+    ::selection { background: #dce9ff; color: #18243a; }
+    :focus-visible { outline: 2px solid #235ad1; outline-offset: 3px; }
+    @media (max-width: 640px) {
+        .stMainBlockContainer, .block-container { padding: 1.5rem 1rem; }
+    }
+</style>
+"""
 
 
-def main():
-    st.title("🛡️ SOHAS Weapon Classification - SVM Dashboard")
-    st.markdown("**BTL Machine Learning (CO3117)** - Phân loại vũ khí và đồ vật bằng **HOG + PCA + SVM**")
+@st.cache_resource(show_spinner=False)
+def load_model(path: str, modified_ns: int):
+    """Reload a model when its file is replaced."""
+    return joblib.load(path)
 
-    st.sidebar.header("Cấu hình")
-    model_choice = st.sidebar.selectbox(
-        "Chọn mô hình SVM:",
-        [
-            ("RBF SVC + PCA (Khuyên dùng)", "outputs/svm/rbf_svc_direct_model.joblib"),
-            ("LinearSVC (Baseline)", "outputs/svm/linearsvc_direct_model.joblib"),
-        ],
-        format_func=lambda x: x[0],
+
+def cached_model(path: Path):
+    return load_model(str(path), path.stat().st_mtime_ns)
+
+
+def show_results(results: dict[str, Prediction | str]) -> None:
+    rows = []
+    for name, spec in MODELS.items():
+        result = results.get(name)
+        if isinstance(result, Prediction):
+            label = escape(CLASS_NAMES[result.class_name])
+            style = ' class="weapon-label"' if result.class_name in {"knife", "pistol"} else ""
+            score = f"{result.score:.1%}" if result.is_probability else f"{result.score:.2f}"
+            unit = "Xác suất" if result.is_probability else "Điểm SVM"
+            rows.append(
+                f"<tr><td>{escape(name)}</td><td{style}>{label}</td>"
+                f"<td>{score}<small>{unit}</small></td></tr>"
+            )
+        else:
+            status = "Thiếu model" if not spec.path.is_file() else (
+                "Lỗi dự đoán" if isinstance(result, str) else "Chưa phân loại"
+            )
+            rows.append(f"<tr><td>{escape(name)}</td><td colspan='2'>{status}</td></tr>")
+    st.markdown(
+        '<table class="result-table"><thead><tr><th>Mô hình</th>'
+        '<th>Dự đoán</th><th>Điểm</th></tr></thead><tbody>'
+        + "".join(rows) + "</tbody></table>",
+        unsafe_allow_html=True,
     )
-    model_path = model_choice[1]
+    for name, result in results.items():
+        if isinstance(result, str):
+            with st.expander(f"{name}: chi tiết"):
+                st.write(result)
 
-    if not Path(model_path).exists():
-        st.error(f"Không tìm thấy file mô hình tại `{model_path}`.")
+
+def show_score_charts(results: dict[str, Prediction | str]) -> None:
+    available = {name: result for name, result in results.items() if isinstance(result, Prediction)}
+    if not available:
         return
+    st.subheader("Điểm theo lớp")
+    for tab, (name, result) in zip(st.tabs(list(available)), available.items()):
+        with tab:
+            unit = "Xác suất (%)" if result.is_probability else "Điểm quyết định SVM"
+            multiplier = 100 if result.is_probability else 1
+            values = [
+                {
+                    "class": CLASS_NAMES[label],
+                    "score": score * multiplier,
+                    "predicted": label == result.class_name,
+                }
+                for label, score in result.distribution
+            ]
+            low = min(0, min(row["score"] for row in values))
+            high = max(0, max(row["score"] for row in values))
+            span = high - low or 1
+            spec = {
+                "height": 250,
+                "data": {"values": values},
+                "encoding": {
+                    "y": {"field": "class", "type": "nominal", "sort": "-x",
+                          "title": None, "axis": {"labelLimit": 160, "labelFontSize": 13}},
+                    "x": {"field": "score", "type": "quantitative", "title": unit,
+                          "scale": {"domain": [low - span * .03, high + span * .18]}},
+                },
+                "layer": [
+                    {"mark": {"type": "bar", "cornerRadiusEnd": 3, "height": 22},
+                     "encoding": {
+                         "color": {"condition": {"test": "datum.predicted", "value": "#235ad1"},
+                                   "value": "#a4bce8"},
+                         "tooltip": [{"field": "class", "title": "Vật thể"},
+                                     {"field": "score", "title": unit, "format": ".2f"}],
+                     }},
+                    {"mark": {"type": "text", "align": "left", "dx": 7, "color": "#18243a"},
+                     "encoding": {"text": {"field": "score", "type": "quantitative", "format": ".2f"}}},
+                ],
+                "config": {"view": {"stroke": None}, "axis": {"labelColor": "#58677b",
+                           "titleColor": "#58677b", "gridColor": "#edf0f5"}},
+            }
+            st.vega_lite_chart(spec, use_container_width=True)
+            if not result.is_probability:
+                st.caption("Điểm quyết định SVM không phải xác suất.")
 
-    pipeline = load_pipeline(model_path)
 
-    tab1, tab2, tab3 = st.tabs(["🔍 Thử nghiệm suy luận", "📊 Báo cáo đánh giá (Test Set)", "⚠️ Phân tích lỗi (Error Analysis)"])
+def main() -> None:
+    st.markdown(STYLE, unsafe_allow_html=True)
+    st.title("Nhận diện vật thể")
+    st.caption("So sánh SVM, KNN và Random Forest trên cùng một ảnh.")
+    st.write("")
 
-    # TAB 1: Inference
-    with tab1:
-        col1, col2 = st.columns([1, 1])
+    image_column, result_column = st.columns([1, 1.65], gap="large")
+    with image_column:
+        st.subheader("Ảnh đầu vào")
+        uploaded = st.file_uploader(
+            "Chọn ảnh",
+            type=["jpg", "jpeg", "png"],
+            label_visibility="collapsed",
+        )
+        contents = uploaded.getvalue() if uploaded is not None else None
+        image_key = sha256(contents).hexdigest() if contents is not None else None
+        if st.session_state.get("image_key") != image_key:
+            st.session_state["image_key"] = image_key
+            st.session_state.pop("results", None)
 
-        with col1:
-            st.subheader("1. Ảnh đầu vào")
-            uploaded = st.file_uploader("Upload file ảnh (JPG, PNG):", type=["jpg", "jpeg", "png"])
-            
-            img_bgr = None
-            if uploaded:
-                file_bytes = np.asarray(bytearray(uploaded.read()), dtype=np.uint8)
-                img_bgr = cv2.imdecode(file_bytes, cv2.IMREAD_COLOR)
-                st.image(cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB), caption=uploaded.name, use_container_width=True)
+        image = None
+        if contents is not None:
+            try:
+                image = decode_image(contents)
+            except ValueError as error:
+                st.error(str(error))
             else:
-                st.info("Hãy upload ảnh để bắt đầu phân loại.")
+                st.image(cv2.cvtColor(image, cv2.COLOR_BGR2RGB), use_container_width=True)
 
-        with col2:
-            st.subheader("2. Kết quả nhận diện")
-            if img_bgr is not None:
-                with st.spinner("Đang trích xuất HOG & chạy SVM..."):
-                    res = predict(img_bgr, pipeline)
-                    top = res["top"]
+        classify = st.button(
+            "Phân loại",
+            type="primary",
+            disabled=image is None,
+            use_container_width=True,
+        )
 
-                if top["is_weapon"]:
-                    st.error(f"🚨 **CẢNH BÁO: PHÁT HIỆN {top['name_vi'].upper()} ({top['class'].upper()})**")
-                else:
-                    st.success(f"✅ **AN TOÀN: {top['name_vi'].upper()} ({top['class'].upper()})**")
+    if classify and image is not None:
+        with st.spinner("Đang phân loại…"):
+            st.session_state["results"] = compare_image(image, MODELS, cached_model)
 
-                col_m1, col_m2 = st.columns(2)
-                col_m1.metric("Vật thể dự đoán", f"{top['class']} ({top['name_vi']})")
-                col_m2.metric("Độ tin cậy", f"{top['prob']*100:.2f}%")
+    with result_column:
+        st.subheader("Kết quả so sánh")
+        results = st.session_state.get("results", {})
+        if not results:
+            st.caption("Tải ảnh và chọn Phân loại để xem kết quả.")
+        show_results(results)
 
-                st.write("**Xác suất các lớp (Softmax trên Decision Margin):**")
-                chart_df = pd.DataFrame([
-                    {"Lớp": f"{r['class']} ({r['name_vi']})", "Xác suất (%)": round(r['prob'] * 100, 2)}
-                    for r in res["all"]
-                ]).set_index("Lớp")
-                st.bar_chart(chart_df)
-            else:
-                st.info("Vui lòng chọn hoặc tải lên một ảnh để phân loại.")
-
-    # TAB 2: Metrics Benchmark
-    with tab2:
-        st.subheader("Bảng so sánh hiệu năng các mô hình (Tập Test)")
-        metrics_file = Path("outputs/svm/svm_metrics_summary.csv")
-        if metrics_file.exists():
-            df_metrics = pd.read_csv(metrics_file)
-            st.dataframe(df_metrics, use_container_width=True)
-        else:
-            st.warning("Chưa có file svm_metrics_summary.csv")
-
+    results = st.session_state.get("results", {})
+    if results:
         st.divider()
-        st.subheader("Ma trận nhầm lẫn (Confusion Matrix)")
-        c1, c2 = st.columns(2)
-        with c1:
-            st.write("**Mô hình RBF SVC + PCA (Direct)**")
-            p1 = Path("outputs/svm/confusion_matrix_rbf_direct.png")
-            if p1.exists():
-                st.image(str(p1), use_container_width=True)
-        with c2:
-            st.write("**Mô hình LinearSVC (Direct)**")
-            p2 = Path("outputs/svm/confusion_matrix_linear_direct.png")
-            if p2.exists():
-                st.image(str(p2), use_container_width=True)
-
-        st.divider()
-        st.subheader("Đường cong tinh chỉnh siêu tham số (Hyperparameter Tuning)")
-        p3 = Path("outputs/svm/val_curve_linearsvc_direct.png")
-        if p3.exists():
-            st.image(str(p3), caption="Quét siêu tham số C cho LinearSVC", use_container_width=True)
-
-    # TAB 3: Misclassifications
-    with tab3:
-        st.subheader("Phân tích lỗi nhầm lẫn (Misclassifications)")
-        misc_file = Path("outputs/svm/misclassifications_linear_direct.csv")
-        if misc_file.exists():
-            df_misc = pd.read_csv(misc_file)
-            st.write(f"Tổng số mẫu đoán sai trên Test set (LinearSVC): **{len(df_misc)} / 1588 mẫu**")
-
-            st.write("**Top các cặp lớp bị nhầm lẫn nhiều nhất:**")
-            counts = df_misc.groupby(["true_class", "pred_class"]).size().reset_index(name="count")
-            counts = counts.sort_values(by="count", ascending=False)
-            st.dataframe(counts, use_container_width=True)
-
-            st.write("**Danh sách chi tiết các mẫu bị dự đoán sai:**")
-            st.dataframe(df_misc, use_container_width=True)
-        else:
-            st.warning("Chưa có file misclassifications.")
+        show_score_charts(results)
 
 
 if __name__ == "__main__":

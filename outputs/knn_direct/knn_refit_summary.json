@@ -1,0 +1,41 @@
+{
+  "branch": "direct",
+  "mode": "refit_best_params",
+  "best_params": {
+    "knn__metric": "euclidean",
+    "knn__n_neighbors": 7,
+    "knn__weights": "distance",
+    "pca__n_components": 100
+  },
+  "npz_path": "dataset/features/hog_direct.npz",
+  "split_counts": {
+    "train": 6361,
+    "val": 1594,
+    "test": 1588
+  },
+  "hog_config": {
+    "block_norm": "L2-Hys",
+    "cells_per_block": [
+      2,
+      2
+    ],
+    "grayscale_conversion": "cv2.COLOR_BGR2GRAY",
+    "orientations": 9,
+    "pixels_per_cell": [
+      8,
+      8
+    ]
+  },
+  "source_summary": "outputs/knn_direct/knn_summary.json",
+  "source_summary_sha256": "895a0f94c8e4c551f6ac4735d4926fde9af4ebd6eb04a1b7ef9e46a0b5c9770e",
+  "source_cv_best_macro_f1": 0.6803,
+  "test_accuracy": 0.8092,
+  "test_macro_f1": 0.7174,
+  "test_weighted_f1": 0.8068,
+  "test_macro_precision": 0.7365,
+  "test_macro_recall": 0.7077,
+  "test_predict_time_sec": 0.23,
+  "ms_per_image_predict": 0.145,
+  "best_model_fit_time_sec": 9.069,
+  "note": "Tham số lấy từ lần GridSearchCV gốc; các chỉ số test dưới đây được đo lại trong lần fit này."
+}

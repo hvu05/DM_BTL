@@ -105,3 +105,54 @@ python scripts/train_svm.py --branches direct padding
 
 Toàn bộ kết quả thực nghiệm, biểu đồ và trọng số mô hình được lưu tại `outputs/svm/`.
 
+
+## 6. Chạy giao diện so sánh SVM, KNN và Random Forest
+
+```bash
+python -m streamlit run app.py
+```
+
+App duy nhất là `app.py`: tải một ảnh JPG/PNG, chọn **Phân loại** để xem bảng
+tóm tắt kết quả của ba model. Biểu đồ thanh ngang theo lớp nằm toàn chiều ngang
+bên dưới; chuyển tab để xem từng model, rê chuột để xem điểm chi tiết.
+App chỉ suy luận, không huấn luyện lại và không hiển thị báo cáo thực nghiệm.
+
+Mỗi thuật toán dùng một model cố định và đúng nhánh tiền xử lý:
+
+| Thuật toán | File model cần có | Resize |
+|---|---|---|
+| SVM (RBF + PCA) | `outputs/svm/rbf_svc_direct_model.joblib` | Direct |
+| KNN (Scaler + PCA + KNN) | `outputs/knn_direct/knn_direct_best.joblib` | Direct |
+| Random Forest | `outputs/rf/rf_padding_model.joblib` | Padding |
+
+Các file `.joblib` là pipeline đã train, không phải các báo cáo CSV/JSON.
+Nếu thiếu model, app báo đúng file cần bổ sung; các thuật toán khác vẫn chạy.
+Chỉ nạp model từ nguồn tin cậy vì `joblib.load` có thể thực thi mã Python.
+Các model và báo cáo khác vẫn được giữ để phục vụ thực nghiệm, nhưng không
+được đưa vào bộ chọn trên giao diện.
+
+RF/KNN hiển thị xác suất do model trả về. SVM hiển thị điểm quyết định,
+không quy đổi softmax thành “độ tin cậy” hoặc kết luận ảnh là an toàn.
+
+### Xuất lại file model KNN từ tham số đã chọn
+
+Khi đã có `dataset/features/hog_direct.npz` sinh từ pipeline tiền xử lý của
+dự án và `outputs/knn_direct/knn_summary.json`, chạy:
+
+```bash
+python scripts/train_knn.py --branch direct --refit-best
+```
+
+Lệnh fit Scaler → PCA → KNN trên train + validation, xuất
+`outputs/knn_direct/knn_direct_best.joblib` và đánh giá lại test. Báo cáo mới
+có hậu tố `_refit`; báo cáo GridSearchCV gốc không bị ghi đè. Không truyền
+`--refit-best` nếu muốn chạy lại toàn bộ GridSearchCV.
+
+KNN local dùng resize Cubic khi phóng ảnh nhỏ; SVM/RF từ kernel Kaggle dùng
+Linear. App giữ riêng tiền xử lý theo đúng nguồn train của từng model.
+
+Kiểm tra phần suy luận:
+
+```bash
+python -m unittest discover -s tests -p 'test_inference.py' -v
+```
