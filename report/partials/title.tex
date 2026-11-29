@@ -1,0 +1,44 @@
+\begin{titlepage}
+\definecolor{colorText}{named}{black}
+\begin{tikzpicture}[remember picture,overlay,inner sep=0,outer sep=0]
+     \draw[blue!70!black,line width=4pt] ([xshift=-1.5cm,yshift=-2cm]current page.north east) coordinate (A)--([xshift=1.5cm,yshift=-2cm]current page.north west) coordinate(B)--([xshift=1.5cm,yshift=2cm]current page.south west) coordinate (C)--([xshift=-1.5cm,yshift=2cm]current page.south east) coordinate(D)--cycle;
+
+     \draw ([yshift=0.5cm,xshift=-0.5cm]A)-- ([yshift=0.5cm,xshift=0.5cm]B)--
+     ([yshift=-0.5cm,xshift=0.5cm]B) --([yshift=-0.5cm,xshift=-0.5cm]B)--([yshift=0.5cm,xshift=-0.5cm]C)--([yshift=0.5cm,xshift=0.5cm]C)--([yshift=-0.5cm,xshift=0.5cm]C)-- ([yshift=-0.5cm,xshift=-0.5cm]D)--([yshift=0.5cm,xshift=-0.5cm]D)--([yshift=0.5cm,xshift=0.5cm]D)--([yshift=-0.5cm,xshift=0.5cm]A)--([yshift=-0.5cm,xshift=-0.5cm]A)--([yshift=0.5cm,xshift=-0.5cm]A);
+
+     \draw ([yshift=-0.3cm,xshift=0.3cm]A)-- ([yshift=-0.3cm,xshift=-0.3cm]B)--
+     ([yshift=0.3cm,xshift=-0.3cm]B) --([yshift=0.3cm,xshift=0.3cm]B)--([yshift=-0.3cm,xshift=0.3cm]C)--([yshift=-0.3cm,xshift=-0.3cm]C)--([yshift=0.3cm,xshift=-0.3cm]C)-- ([yshift=0.3cm,xshift=0.3cm]D)--([yshift=-0.3cm,xshift=0.3cm]D)--([yshift=-0.3cm,xshift=-0.3cm]D)--([yshift=0.3cm,xshift=-0.3cm]A)--([yshift=0.3cm,xshift=0.3cm]A)--([yshift=-0.3cm,xshift=0.3cm]A);
+   \end{tikzpicture}
+
+\begin{center}
+    \vspace{0pt}
+    \fontsize{15}{16}
+    \textbf{ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH}
+
+    \vspace{2pt}
+    \textbf{TRƯỜNG ĐẠI HỌC BÁCH KHOA}
+
+    \vspace{2pt}
+    \textbf{KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH}
+\end{center}
+\vspace{15pt}
+\begin{center}
+    \includegraphics[scale=1.5]{pictures/logobk.jpg}
+
+    \vspace{10pt}
+    \vspace{10pt}
+    \textbf{\textcolor{colorText}{\large \textbf{BÁO CÁO BÀI TẬP LỚN}}}\\
+    \vspace{10pt}
+ \textcolor{colorText}{\hrulefill}\\[5pt]
+\textup{\textcolor{colorText}{\textbf{PHÂN LOẠI VẬT THỂ CẦM TAY\\TRÊN BỘ DỮ LIỆU SOHAS\\BẰNG SVM, KNN VÀ RANDOM FOREST}}}\\
+ \textcolor{colorText}{\hrulefill}\\[10pt]
+\begin{tabular}{@{}p{1em}p{0.8\linewidth}@{}}
+    & \textbf{Giảng viên hướng dẫn: ThS. Bùi Tiến Đức} \\
+\end{tabular}
+\end{center}
+\vspace{120pt}
+\hfill
+\begin{center}
+    \today
+\end{center}
+\end{titlepage}

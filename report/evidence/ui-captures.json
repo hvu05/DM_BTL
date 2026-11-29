@@ -1,0 +1,16 @@
+{
+  "application": "http://127.0.0.1:8501/",
+  "viewport_css": {"width": 1000, "height": 820},
+  "device_scale_factor": 1.25,
+  "input_image": "test_images/billete/1bil1mon_0001_box2.jpg",
+  "captures": {
+    "assets/ui-empty.png": "New session before upload; classify button disabled",
+    "assets/ui-upload.png": "Actual file upload and preview before classification",
+    "assets/ui-results-svm.png": "Calibrated SVM after pressing Phân loại at 1000x1100 CSS pixels; waited for six SVG bars with probability axis and completion of the Streamlit run; opened screenshot for visual inspection",
+    "assets/ui-results-knn.png": "After selecting KNN tab on the same prediction",
+    "assets/ui-knn-chart.png": "Screenshot of the visible complete KNN chart element, including all six classes",
+    "assets/ui-rf-chart.png": "Selected Random Forest on the same real prediction; waited for six rendered SVG bars; opened saved capture and checked all labels and scores"
+  },
+  "observed_results": {"SVM": "Tiền giấy; calibrated sigmoid probability 77.3% rounded", "KNN": "Tiền giấy; 86.4% rounded", "Random Forest": "Súng ngắn; 34.4% rounded"},
+  "scope": "UI workflow demonstration; SOHAS image may overlap training data; not independent evaluation"
+}

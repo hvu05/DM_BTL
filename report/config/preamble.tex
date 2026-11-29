@@ -1,0 +1,28 @@
+% Các thành phần trình bày lấy nguyên từ mẫu người dùng cung cấp.
+\input{config/package}
+\input{partials/header_footer}
+\input{config/section}
+\input{config/format}
+\input{config/code}
+\onehalfspacing
+% Bổ sung khả năng trình bày bảng, công thức và hình của nội dung SOHAS.
+\usepackage{tabularx,longtable,array}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\definecolor{bkblue}{RGB}{0,91,145}
+\definecolor{lightblue}{RGB}{237,244,249}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\pct}[1]{#1\%}
+\newcommand{\source}[1]{\par\smallskip{\footnotesize\textit{Nguồn:} #1\par}}
+\newcommand{\argument}[1]{\par\smallskip\noindent\textbf{#1}\quad}
+% Nội dung năm chương sử dụng đúng ba cấp mục của lớp article trong mẫu.
+\let\chapter\section
+\newcommand{\reportcontent}[1]{\begingroup
+  \let\section\subsection
+  \let\subsection\subsubsection
+  \input{#1}\endgroup}
+\makeatletter
+\let\l@chapter\l@section
+\makeatother
+\setcounter{tocdepth}{2}
+\graphicspath{{assets/}{pictures/}}

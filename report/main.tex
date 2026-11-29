@@ -1,0 +1,30 @@
+% Biên dịch: latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+\input{config/preamble}
+\begin{document}
+\input{partials/title}
+\pagenumbering{roman}
+\input{chapters/assignment}
+\input{chapters/00-frontmatter}
+\clearpage
+\tableofcontents
+\clearpage
+\chapter*{Danh mục hình và bảng}
+\addcontentsline{toc}{chapter}{Danh mục hình và bảng}
+\makeatletter
+\section*{Danh mục hình}
+\@starttoc{lof}
+\section*{Danh mục bảng}
+\@starttoc{lot}
+\makeatother
+\clearpage
+\pagenumbering{arabic}
+\reportcontent{chapters/01-introduction}
+\reportcontent{chapters/02-theory}
+\reportcontent{chapters/03-method}
+\reportcontent{chapters/04-results}
+\reportcontent{chapters/04-ui}
+\clearpage
+\reportcontent{chapters/05-conclusion}
+\input{chapters/references}
+\input{chapters/ai-use}
+\end{document}

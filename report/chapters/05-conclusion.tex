@@ -1,0 +1,18 @@
+\chapter{Kết luận và hướng phát triển đề tài}
+\label{chap:conclusion}
+\section{Kết luận}
+Đề tài đã xây dựng quy trình làm sạch, chuẩn hóa ảnh, trích xuất HOG và phân loại sáu lớp SOHAS; đồng thời tích hợp ba mô hình vào giao diện Streamlit.
+
+Trong các cấu hình đã lưu, SVM--RBF trực tiếp đạt Accuracy $83.88\%$, Macro-F1 $0.7632$, cao nhất ở bảng tổng hợp. KNN hiện hành đạt $80.92\%$, $0.7174$; RF nhánh đệm đạt $63.04\%$, $0.4263$. Đây là kết quả của từng quy trình, không chứng minh ưu thế thuần túy của thuật toán.
+
+Hai nhận xét chính là: Accuracy cần được đọc cùng chỉ số từng lớp; và giữ tỷ lệ ảnh không luôn tạo kết quả tốt hơn co giãn trực tiếp. RF còn yếu ở lớp thẻ ngân hàng, trong khi SVM và KNN vẫn nhầm lẫn ở các lớp đồ vật thông thường.
+
+\section{Hạn chế}
+Như phân tích ở Mục~\ref{sec:results-validity}, dữ liệu chưa bảo đảm độc lập theo nguồn; các mô hình khác phạm vi huấn luyện, cách chọn tham số và nội suy. Chưa có đánh giá ngoài SOHAS hoặc đánh giá chất lượng xác suất trên tập độc lập. SVM triển khai đã hiệu chuẩn sigmoid; RF và KNN chưa hiệu chuẩn. Giao diện phục vụ minh họa, không xác nhận mức an toàn.
+
+\section{Hướng phát triển}
+\begin{enumerate}
+\item Chia tập theo nguồn ảnh, xử lý gần trùng và thống nhất tiền xử lý cùng ngân sách dữ liệu cho ba thuật toán.
+\item Bổ sung dữ liệu lớp ít mẫu; đối chứng HOG với đặc trưng màu hoặc đặc trưng học sâu.
+\item Đánh giá trên nguồn mới, kiểm tra và cải thiện hiệu chuẩn xác suất của cả ba mô hình; khảo sát cơ chế từ chối ảnh ngoài sáu lớp.
+\end{enumerate}

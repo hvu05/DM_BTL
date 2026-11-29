@@ -1,0 +1,21 @@
+\usepackage[left=3cm,right=2cm,bottom=4cm,margin=2cm,top=3.5cm, headsep=2cm]{geometry}
+\setlength{\parindent}{0pt}
+\usepackage{xcolor}
+\usepackage{tikz} 
+% Cỡ chữ 13pt được người dùng cho phép; không phụ thuộc scrextend.
+\makeatletter
+\renewcommand\normalsize{\@setfontsize\normalsize{13pt}{15.6pt}}
+\makeatother
+\normalsize
+\DeclareMathSizes{13}{12}{9}{7}
+% \usepackage{background}
+\usetikzlibrary{calc}
+% Dành đủ chỗ cho header gốc, giữ nguyên vị trí khối nội dung.
+\addtolength{\topmargin}{-22pt}
+\setlength{\headheight}{34pt}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=black,
+    citecolor=black
+}

@@ -1,0 +1,55 @@
+\section{Giao diện ứng dụng minh họa}
+\label{sec:results-app}
+\subsection{Bố cục và thao tác}
+Ứng dụng Streamlit~\cite{streamlit} chia thành ba vùng: tải và xem trước ảnh bên trái, bảng so sánh bên phải, biểu đồ điểm theo lớp phía dưới. Ba mô hình được cố định để người sử dụng so sánh trên cùng đầu vào.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Các thành phần giao diện và chức năng}
+\begin{tabularx}{\linewidth}{@{}p{.28\linewidth}X@{}}
+\toprule\textbf{Thành phần} & \textbf{Chức năng}\\\midrule
+Tải ảnh & Nhận JPG, JPEG, PNG; hiển thị ảnh xem trước.\\
+Nút Phân loại & Chỉ được kích hoạt khi có ảnh giải mã hợp lệ.\\
+Bảng so sánh & Hiển thị mô hình, nhãn dự đoán và điểm tương ứng.\\
+Thẻ SVM/KNN/RF & Chuyển biểu đồ sáu lớp của từng mô hình.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Luồng sử dụng gồm: \textbf{chọn ảnh $\rightarrow$ kiểm tra ảnh xem trước $\rightarrow$ nhấn Phân loại $\rightarrow$ đối chiếu ba kết quả $\rightarrow$ xem biểu đồ}. Khi đổi ảnh, kết quả cũ được xóa để tránh nhầm đầu vào.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.95\linewidth,trim=0 160 0 0,clip]{assets/ui-upload.png}
+\caption[Trạng thái tải ảnh]{Ảnh được tải và xem trước; bảng kết quả chưa có dự đoán trước khi nhấn Phân loại.}
+\label{fig:ui-upload}
+\end{figure}
+
+\subsection{Hiển thị và diễn giải kết quả}
+Hình~\ref{fig:results-app} ghi nhận dự đoán trên ảnh tiền giấy: SVM và KNN nhận đúng lớp, RF dự đoán súng ngắn. Đây là ví dụ về sự bất đồng, không phải một đánh giá độ chính xác độc lập.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{assets/ui-results-svm.png}
+\caption[Kết quả giao diện với thẻ SVM]{Bảng đối chiếu ba mô hình và biểu đồ xác suất SVM sau hiệu chuẩn sigmoid trên tập xác thực.}
+\label{fig:results-app}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{assets/ui-knn-chart.png}
+\caption[Biểu đồ xác suất ước lượng KNN]{Thẻ KNN trên cùng ảnh: tiền giấy nhận $86.39\%$, thẻ ngân hàng $13.61\%$ trọng số láng giềng.}
+\label{fig:ui-knn}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{assets/ui-rf-chart.png}
+\caption[Biểu đồ xác suất ước lượng Random Forest]{Thẻ Random Forest trên cùng ảnh tiền giấy: súng ngắn nhận $34.39\%$, dao $23.48\%$, tiền giấy $13.77\%$. Mô hình dự đoán sai lớp trong ví dụ này.}
+\label{fig:ui-rf}
+\end{figure}
+
+Biểu đồ tô đậm nhãn do bộ phân loại trả về. Cả ba mô hình hiển thị xác suất ước lượng; SVM đã hiệu chuẩn sigmoid, KNN và RF chưa hiệu chuẩn. Cùng thang phần trăm không có nghĩa xác suất của ba mô hình đáng tin cậy ngang nhau hoặc giá trị lớn bảo đảm nhãn đúng.
+
+\subsection{Phạm vi minh họa}
+Các ảnh chụp được lấy từ ứng dụng đang chạy: tải ảnh, kích hoạt nút Phân loại và chuyển lần lượt các thẻ SVM, KNN và Random Forest. Ảnh đầu vào thuộc SOHAS nên có thể trùng dữ liệu huấn luyện. Minh họa xác nhận luồng thao tác và cách trình bày đầu ra; chưa chứng minh hiệu quả trên ảnh ngoài bộ dữ liệu hoặc trong giám sát thực tế.

@@ -1,0 +1,146 @@
+\chapter{Cơ sở lý thuyết}
+\label{chap:theory}
+
+Chương này trình bày biểu diễn HOG, các phép biến đổi đặc trưng, ba họ mô hình SVM, KNN, RF và chỉ số đánh giá, làm cơ sở cho Chương~\ref{chap:method} và Chương~\ref{chap:results}.
+
+\section{Phát biểu bài toán}
+\label{sec:theory-problem}
+
+Ảnh $\mathbf{x}\in\mathcal{X}\subset\mathbb{R}^{H\times W\times3}$ (BGR) được gán một nhãn trong $\mathcal{Y}=\{1,\ldots,6\}$ tương ứng tiền giấy, dao, ví tiền, súng ngắn, điện thoại và thẻ ngân hàng \cite{sohas,dataset}; thứ tự lớp cố định trong huấn luyện, đánh giá và triển khai. Bộ phân loại $f:\mathcal{X}\to\mathcal{Y}$ được huấn luyện trên $\mathcal{D}=\{(\mathbf{x}_i,y_i)\}_{i=1}^{N}$ nhằm cực tiểu rủi ro kỳ vọng $R(f)=\mathbb{E}[\mathbf{1}(f(\mathbf{x})\neq y)]$, thay bằng rủi ro thực nghiệm $\widehat{R}=N^{-1}\sum_{i}\mathbf{1}(f(\mathbf{x}_i)\neq y_i)$ vì phân phối thật chưa biết.
+
+Bài toán đóng: mọi ảnh phải nhận một trong sáu lớp, không có cơ chế từ chối. Dữ liệu mất cân bằng mạnh, tỉ lệ lớp đông nhất trên lớp ít nhất xấp xỉ $8.91$, nên Accuracy phải được đọc cùng các chỉ số theo lớp ở Mục~\ref{sec:theory-metrics}.
+
+\section{Biểu diễn ảnh bằng HOG}
+\label{sec:theory-hog}
+
+Ảnh được đưa về $224\times224$ và chuyển sang ảnh xám $I$ để mọi vectơ cùng số chiều. HOG \cite{hog} mô tả hình dạng cục bộ qua phân bố hướng gradient; chuẩn hóa khối hạn chế ảnh hưởng tương phản, còn chuyển xám loại bỏ thông tin màu. Cấu hình ô, khối và L2-Hys theo scikit-image \cite{skhog}.
+
+Gradient xấp xỉ bằng sai phân trung tâm, với độ lớn $m=\sqrt{G_x^2+G_y^2}$ và hướng không dấu $\theta=\operatorname{atan2}(G_y,G_x)\bmod\pi$: $30^\circ$ và $210^\circ$ tương đương, phù hợp cạnh không có chiều nhưng không phân biệt được sự đảo chiều gradient. Không gian $[0,\pi)$ chia thành $B=9$ khoảng $20^\circ$. Trong scikit-image 0.26, mỗi điểm ảnh góp vào đúng một khoảng (không nội suy) và độ lớn được cộng rồi chia diện tích ô \cite{skhog}; với ô $c$ kích thước $8\times8$:
+\begin{equation}
+h_{c,b}=\frac{1}{|c|}\sum_{(x,y)\in c} m(x,y)\,\mathbf{1}\bigl(\theta(x,y)\in\mathcal{B}_b\bigr),
+\label{eq:cell-histogram}
+\end{equation}
+trong đó $|c|=64$ và $\mathcal{B}_b=[(b-1)\pi/9,b\pi/9)$. Các ô gộp thành khối $2\times2$ trượt một ô; vectơ $36$ thành phần mỗi khối chuẩn hóa L2-Hys (L2, cắt $\tau=0.2$, L2 lại), nên ít phụ thuộc tương phản và chiếu sáng. Do chồng lấn, mỗi ô thuộc bốn khối: ổn định hơn trước dịch chuyển nhưng tăng số chiều.
+
+Với ô $8\times8$, mỗi trục có $224/8=28$ ô và $28-2+1=27$ khối, nên
+\begin{equation}
+D=27^{2}\times 2^{2}\times 9=26\,244.
+\label{eq:hog-dim}
+\end{equation}
+Mỗi ảnh là $\boldsymbol{\phi}(\mathbf{x})\in\mathbb{R}^{26244}$, đầu vào chung cho ba họ mô hình; với $9\,543$ ảnh, ma trận 32 bit chiếm khoảng $1.0$~GB, là lý do xem xét giảm chiều. HOG không bất biến với quay, tỉ lệ và bỏ thông tin màu, nên các mô hình sau chỉ khai thác được thông tin có trong $\boldsymbol{\phi}(\mathbf{x})$.
+
+\section{Chuẩn hóa đặc trưng và PCA}
+\label{sec:theory-pca}
+
+Chuẩn hóa z-score đưa mỗi chiều HOG về phương sai đơn vị:
+\begin{equation}
+z_{ij}=\frac{x_{ij}-\widehat{\mu}_j}{\widehat{\sigma}_j},
+\qquad
+\widehat{\mu}_j=\frac{1}{N}\sum_{i=1}^{N}x_{ij},
+\qquad
+\widehat{\sigma}_j^2=\frac{1}{N}\sum_{i=1}^{N}(x_{ij}-\widehat{\mu}_j)^2,
+\label{eq:standard-scaler}
+\end{equation}
+với chiều phương sai bằng không dùng hệ số chia $1$. Tùy chọn \texttt{with\_mean=False} (dùng cho SVM) bỏ phép trừ trung bình, nhưng PCA phía sau vẫn tự định tâm trước khi phân rã.
+
+PCA \cite{pca} tìm hệ trục trực giao giữ nhiều phương sai nhất: các thành phần chính là vectơ riêng của ma trận hiệp phương sai mẫu, sắp theo trị riêng giảm dần. Giữ $q$ thành phần đầu cho
+\begin{equation}
+\mathbf{z}_i=\mathbf{V}_q^{\top}(\mathbf{x}_i-\bar{\mathbf{x}}),
+\qquad
+\mathbf{V}_q=[\mathbf{v}_1,\ldots,\mathbf{v}_q]\in\mathbb{R}^{D\times q},
+\label{eq:pca-projection}
+\end{equation}
+và tỉ lệ phương sai giải thích $\rho_q=\sum_{j\le q}\lambda_j/\sum_j\lambda_j$. Thực tế vectơ riêng tính qua SVD của ma trận đã trung tâm ($\lambda_j=s_j^2/(N-1)$), tránh lập tường minh ma trận $D\times D$.
+
+Đề tài khảo sát $q=100$, $200$ hoặc $300$ cho KNN và cố định $q=256$ cho SVM nhân RBF. PCA chỉ tối đa phương sai giữ lại, không bảo đảm bảo toàn thông tin phân biệt lớp: SVM triển khai giữ khoảng $44.93\%$ và KNN hiện hành khoảng $32.84\%$ phương sai, nhưng đây là thuộc tính biểu diễn chứ không phải bằng chứng khả năng phân tách lớp được giữ nguyên. Mọi tham số biến đổi chỉ được ước lượng trên phần huấn luyện và áp nguyên trạng cho phần đánh giá, kể cả trong xác thực chéo.
+
+\section{Máy vectơ hỗ trợ}
+\label{sec:theory-svm}
+
+Với hai lớp $y_i\in\{-1,+1\}$ và vectơ đặc trưng $\boldsymbol{\phi}(\mathbf{x}_i)$, SVM \cite{svm} tìm siêu phẳng biên lớn nhất; dạng biên mềm với biến lỏng $\xi_i\ge0$ là
+\begin{equation}
+\begin{aligned}
+\min_{\mathbf{w},b,\boldsymbol{\xi}}\quad &
+\frac{1}{2}\lVert\mathbf{w}\rVert_2^2+C\sum_{i=1}^{N}\xi_i\\
+\text{s.t.}\quad &
+y_i\bigl(\mathbf{w}^{\top}\boldsymbol{\phi}(\mathbf{x}_i)+b\bigr)\ge1-\xi_i,
+\quad \xi_i\ge0,
+\end{aligned}
+\label{eq:svm-primal}
+\end{equation}
+trong đó $C>0$ điều hòa giữa độ rộng biên và tổng vi phạm: $C$ nhỏ ưu tiên biên rộng, $C$ lớn dễ quá khớp. Đây là dạng hinge cổ điển; LinearSVC trong đề tài dùng hinge bình phương và một-đối-phần-còn-lại nên không đồng nhất hoàn toàn với SVC nhân RBF. Dạng đối ngẫu chỉ phụ thuộc tích vô hướng qua nhân $K(\mathbf{x}_i,\mathbf{x}_j)$, cho phép nhân phi tuyến mà không cần ánh xạ tường minh; các mẫu có $\alpha_i>0$ là vectơ hỗ trợ và quyết định $f(\mathbf{x})=\sum_i\alpha_i y_iK(\mathbf{x}_i,\mathbf{x})+b$.
+
+Giá trị quyết định không phải xác suất: $f(\mathbf{x})\neq P(y=c\mid\mathbf{x})$. Với đa lớp, SVC tổng hợp $\binom{6}{2}=15$ so sánh một-đối-một thành sáu điểm. Trong ứng dụng, các điểm được hiệu chuẩn sigmoid riêng từng lớp rồi chuẩn hóa thành phân bố xác suất; nhãn do bộ phân loại đã hiệu chuẩn trả về \cite{sksvc,sklearn}. Với mất cân bằng, trọng số lớp
+\begin{equation}
+w_c=\frac{N}{K\,N_c},
+\qquad c\in\mathcal{Y},
+\label{eq:class-weight}
+\end{equation}
+với $K=6$, $N_c$ là số mẫu lớp $c$, biến hệ số phạt thành $Cw_c$: lớp ít mẫu chịu chi phí cao hơn nhưng cơ chế này không thêm dữ liệu và không bảo đảm tăng F1 mọi lớp. Nhân RBF là
+\begin{equation}
+K(\mathbf{x},\mathbf{x}')=
+\exp\bigl(-\gamma\lVert\mathbf{x}-\mathbf{x}'\rVert_2^2\bigr),
+\qquad \gamma>0,
+\label{eq:rbf}
+\end{equation}
+với $\gamma$ lớn làm tương đồng giảm nhanh (dễ quá khớp) và $\gamma$ nhỏ làm mô hình quá đơn giản; \texttt{gamma='scale'} đặt $\gamma=1/(d\operatorname{Var}(\mathbf{X}))$. Chọn $C$, $\gamma$ trên tập xác thực, không trên kiểm thử. SVM tuyến tính dùng one-vs-rest, SVM RBF dùng one-vs-one.
+
+\section{Thuật toán láng giềng gần nhất}
+\label{sec:theory-knn}
+
+KNN không tham số: tìm $k$ mẫu huấn luyện gần nhất theo metric $d$ rồi bỏ phiếu \cite{knn}. Bỏ phiếu đều chọn lớp xuất hiện nhiều nhất trong $\mathcal{N}_k(\mathbf{x})$; bỏ phiếu theo khoảng cách
+\begin{equation}
+\hat{y}(\mathbf{x})=
+\arg\max_{c\in\mathcal{Y}}
+\sum_{i\in\mathcal{N}_k(\mathbf{x})}
+\frac{1}{d(\mathbf{x},\mathbf{x}_i)}\,
+\mathbf{1}(y_i=c),
+\label{eq:knn-distance}
+\end{equation}
+tăng ảnh hưởng của láng giềng rất gần. Khi $d=0$, scikit-learn \cite{skknn} chỉ xét các láng giềng khoảng cách $0$ để phép tính hữu hạn. Với trọng số $a_i$, \texttt{predict\_proba} trả về $\hat p(c\mid\mathbf{x})=\sum_{i\in\mathcal{N}_k}a_i\mathbf{1}(y_i=c)/\sum_{i\in\mathcal{N}_k}a_i$, tức tỷ phần trọng số láng giềng chứ chưa phải xác suất đã hiệu chuẩn.
+
+Hai metric là Euclid $d_2$ và Manhattan $d_1$; Euclid nhấn mạnh sai khác lớn theo từng chiều, nên chuẩn hóa trước KNN giúp kiểm soát chiều có thang biến thiên lớn. Số lân cận $k$ điều khiển đánh đổi phương sai -- độ chệch: $k$ nhỏ nhạy nhiễu, $k$ lớn làm mịn nhưng có thể trộn lớp gần nhau. KNN không có trọng số lớp nên lớp hiếm dễ bị dự đoán sai ở vùng lớp đông áp đảo.
+
+\section{Rừng ngẫu nhiên}
+\label{sec:theory-rf}
+
+Rừng ngẫu nhiên kết hợp nhiều cây quyết định với các nguồn ngẫu nhiên khác nhau \cite{rf}. Tại nút $t$ có tỷ lệ lớp $p_{t,c}$, chỉ số Gini là
+\begin{equation}
+G(t)=1-\sum_{c\in\mathcal{Y}}p_{t,c}^{2},
+\label{eq:gini}
+\end{equation}
+và cây chọn phép chia giảm nhiều nhất $\Delta G=G(t)-\frac{n_L}{n}G(t_L)-\frac{n_R}{n}G(t_R)$. Mỗi cây dùng mẫu bootstrap $N$ lần lấy có hoàn lại, nên trung bình khoảng $1-(1-1/N)^N\to1-e^{-1}\approx0.632$ mẫu duy nhất xuất hiện; phần còn lại là mẫu ngoài túi. Tại mỗi nút chỉ một tập con ngẫu nhiên đặc trưng là ứng viên, với \texttt{max\_features=sqrt} cho $\lfloor\sqrt{26\,244}\rfloor=162$; hai cơ chế này tạo đa dạng để giảm phương sai.
+
+Mỗi lá lưu phân bố lớp của mẫu huấn luyện rơi vào lá. Gọi $\hat{p}_t(c\mid\mathbf{x})$ là tỷ lệ đó ở cây $t$; rừng tổng hợp thành
+\begin{equation}
+\hat{p}(c\mid\mathbf{x})=\frac{1}{T}\sum_{t=1}^{T}\hat{p}_t(c\mid\mathbf{x}),
+\qquad
+\hat{y}(\mathbf{x})=\arg\max_{c\in\mathcal{Y}}\hat{p}(c\mid\mathbf{x}),
+\label{eq:rf-proba}
+\end{equation}
+khác bỏ phiếu cứng $\hat{y}_{\text{hard}}=\arg\max_{c}\sum_t\mathbf{1}(\hat{y}_t(\mathbf{x})=c)$ vì trung bình phân bố giữ mức ủng hộ của từng cây còn bỏ phiếu cứng chỉ giữ nhãn đứng đầu; scikit-learn \cite{sklearn,skrf} dùng~\eqref{eq:rf-proba}. Giá trị $\hat p$ chưa hiệu chuẩn. Trọng số lớp vào trọng số mẫu: \texttt{'balanced'} dùng~\eqref{eq:class-weight}, \texttt{'balanced\_subsample'} tính lại trên từng mẫu bootstrap.
+
+\section{Đánh giá mô hình phân loại đa lớp}
+\label{sec:theory-metrics}
+
+Với ma trận nhầm lẫn $\mathbf{C}\in\mathbb{N}^{K\times K}$ ($C_{ij}$: số mẫu thật $i$, dự đoán $j$), với lớp $c$:
+\begin{equation}
+P_c=\frac{C_{cc}}{\sum_i C_{ic}},
+\qquad
+R_c=\frac{C_{cc}}{\sum_j C_{cj}},
+\qquad
+F1_c=\frac{2P_cR_c}{P_c+R_c},
+\label{eq:prf}
+\end{equation}
+quy ước $P_c=0$ khi không có mẫu được dự đoán vào lớp $c$, $F1_c=0$ khi $P_c+R_c=0$; phần tử ngoài đường chéo chỉ ra hướng nhầm lẫn cụ thể.
+
+Độ chính xác toàn cục $\mathrm{Acc}=M^{-1}\sum_c C_{cc}$ và cân bằng $\mathrm{BA}=K^{-1}\sum_c R_c$; hai cách trung bình F1 là
+\begin{equation}
+F1_{\text{macro}}=\frac{1}{K}\sum_{c=1}^{K}F1_c,
+\qquad
+F1_{\text{weighted}}=\sum_{c=1}^{K}\frac{M_c}{M}F1_c,
+\label{eq:f1-averages}
+\end{equation}
+với $M_c=\sum_j C_{cj}$. Macro-F1 cho mỗi lớp cùng trọng số, Weighted-F1 phản ánh phân bố mẫu; đề tài dùng Macro-F1 để chọn siêu tham số và báo cáo BA bổ sung. BA chỉ dựa trên Recall còn Macro-F1 kết hợp cả Precision và Recall, và Macro-F1 là trung bình F1 từng lớp chứ không phải trung bình điều hòa của Macro-P và Macro-R.
+
+Bộ dự đoán lớp đa số đạt Accuracy bằng tỷ lệ lớp đó (khoảng $41.7\%$ trên tập kiểm thử hiện hành) nhưng Macro-F1 rất thấp và BA chỉ bằng $1/K$; vượt mức Accuracy cơ sở chưa chứng minh chất lượng đồng đều. Siêu tham số được chọn trên tập xác thực hoặc xác thực chéo $F$ phần, kiểm thử giữ ngoài; nếu dùng kiểm thử để tinh chỉnh thì vai trò đánh giá độc lập không còn. Đề tài dùng xác thực chéo phân tầng cho RF và KNN gốc, SVM dùng tập xác thực riêng (giới hạn về nhóm ảnh cùng nguồn nêu ở Chương~\ref{chap:method}).

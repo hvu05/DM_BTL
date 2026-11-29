@@ -1,0 +1,30 @@
+\chapter{Mở đầu}
+\label{chap:introduction}
+
+\section{Đặt vấn đề}
+Vật thể nguy hiểm và đồ vật thông thường có thể có hình dạng hoặc cách cầm tương tự. Góc nhìn, che khuất và kích thước nhỏ làm tăng khả năng nhầm lẫn. Đề tài nghiên cứu phân loại sáu nhóm vật thể trên SOHAS bằng HOG kết hợp SVM, KNN và Random Forest.
+
+Ảnh đầu vào đã được cắt quanh vật thể. Hệ thống chỉ dự đoán loại đồ vật, không định vị vật thể trong toàn cảnh và không suy luận ý định hoặc mức độ nguy hiểm của người cầm.
+
+\section{Tổng quan nghiên cứu liên quan}
+Pérez-Hernández và cộng sự xây dựng SOHAS để nghiên cứu các vật thể nhỏ được cầm tương tự vũ khí~\cite{sohas}. Phiên bản phân loại gồm các vùng ảnh cắt từ hộp bao vật thể. Nhóm sử dụng bản phân phối trên Kaggle~\cite{dataset}; không so sánh trực tiếp với nghiên cứu gốc vì phương pháp và cách chia dữ liệu khác nhau.
+
+HOG mô tả phân bố hướng gradient cục bộ~\cite{hog}. SVM tối ưu biên phân tách~\cite{svm}; KNN dựa trên các mẫu lân cận~\cite{knn}; Random Forest kết hợp nhiều cây quyết định~\cite{rf}. PCA giảm số chiều trước SVM--RBF và KNN, nhưng bảo toàn phương sai không đồng nghĩa bảo toàn thông tin phân lớp~\cite{pca}.
+
+\section{Mục đích và mục tiêu}
+Đề tài nhằm xây dựng quy trình phân loại có thể tái lập và phân tích các cấu hình đã triển khai. Các mục tiêu gồm:
+\begin{enumerate}
+\item Khảo sát, làm sạch và chia dữ liệu; xây dựng hai cách chuẩn hóa ảnh và đặc trưng HOG.
+\item Triển khai SVM, KNN, Random Forest và lựa chọn cấu hình bằng dữ liệu phát triển.
+\item Đánh giá Accuracy, Macro-F1 và kết quả từng lớp; phân tích các hướng nhầm lẫn.
+\item Xây dựng giao diện tải ảnh, so sánh dự đoán và trực quan hóa điểm theo lớp.
+\end{enumerate}
+Hai câu hỏi chính là: cách chuẩn hóa ảnh ảnh hưởng thế nào đến từng cấu hình, và chỉ số tổng thể có phản ánh đầy đủ chất lượng trên các lớp ít mẫu hay không?
+
+\section{Đối tượng và phạm vi}
+Đối tượng nghiên cứu là ảnh SOHAS thuộc sáu lớp: tiền giấy, dao, ví tiền, súng ngắn, điện thoại và thẻ ngân hàng. Nhóm sử dụng các mô hình và kết quả lưu trong kho mã nguồn~\cite{repo}, phân biệt kết quả KNN lịch sử với lần huấn luyện lại hiện hành.
+
+Phạm vi không bao gồm phát hiện vật thể, xử lý video, hiệu chuẩn xác suất hoặc nhận biết lớp lạ. Ảnh minh họa giao diện lấy từ SOHAS, có thể trùng dữ liệu huấn luyện nên không được xem là đánh giá độc lập.
+
+\section{Bố cục báo cáo}
+Chương~\ref{chap:theory} trình bày lý thuyết và công thức cần thiết. Chương~\ref{chap:method} giải thích các quyết định phương pháp. Chương~\ref{chap:results} trình bày kết quả, thảo luận và giao diện. Chương~\ref{chap:conclusion} tổng hợp kết luận và hướng phát triển.

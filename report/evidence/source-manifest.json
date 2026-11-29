@@ -1,0 +1,145 @@
+{
+  "reference_commit": "1d5085f7b9b5944f71b6808b26484c2c6711da45",
+  "sources": [
+    {
+      "path": "outputs/data_cleaning/cleaning_summary.csv",
+      "sha256": "cb46214a6e1599f33d5c03d44b90a6a16d0a38d5d1bd1fab1913424fd452b89f"
+    },
+    {
+      "path": "outputs/data_cleaning/dataset_statistics.csv",
+      "sha256": "44f08ad381024bd422c7d27bf89ec4e5a0902432db8949424f3d95783c3395cf"
+    },
+    {
+      "path": "outputs/data_cleaning/exact_duplicate_groups.csv",
+      "sha256": "66c8c429b93e38626203ab2b5da53bcbf344e05c95571a0803adf18392818463"
+    },
+    {
+      "path": "outputs/data_cleaning/clean_manifest.csv",
+      "sha256": "5a0943528bd4dbd1b1397246f05a5edd710fd5d4ea14ee4f5e5e6fd217bf4d80"
+    },
+    {
+      "path": "outputs/rf/split_used.csv",
+      "sha256": "591326c5be1f18253d7aa67ce569de857d9e6a51c743dee789e3d46952666684"
+    },
+    {
+      "path": "outputs/svm/svm_metrics_summary.csv",
+      "sha256": "2e3db4cde047fb4c6c75ec7fb645974a61661d10373ae618a30fde7036493c30"
+    },
+    {
+      "path": "outputs/svm/svm_per_class_report.csv",
+      "sha256": "25b4808393a312afad79c4f4f9b787c7e810df131d4c63d097adaf5cdf83a6d2"
+    },
+    {
+      "path": "outputs/svm/tuning_rbf_direct.csv",
+      "sha256": "e0bdb80e758af6d98cea4862281da1f3cdf86f9cc29926ff9a591273bfbc88c9"
+    },
+    {
+      "path": "outputs/svm/tuning_linearsvc_direct.csv",
+      "sha256": "8fa57ac44888d3ce8d5ca0339689662d2480e5f9c1181825fb605e2f6943c7da"
+    },
+    {
+      "path": "outputs/rf/rf_metrics_summary.csv",
+      "sha256": "36121619b6110b1409f16419da7aa0017a4d7e4637141e44ef4e1f93737ccede"
+    },
+    {
+      "path": "outputs/rf/rf_per_class_report.csv",
+      "sha256": "6eb186a3b1424b931d4729c0778f1632feca45a57428b43b8b92f255c9ee5b9e"
+    },
+    {
+      "path": "outputs/rf/tuning_rf_padding.csv",
+      "sha256": "0c783f299c1041ade95d4fd6beb4084bd172105b12004d1c9b597439ee948717"
+    },
+    {
+      "path": "outputs/knn_direct/knn_summary.json",
+      "sha256": "895a0f94c8e4c551f6ac4735d4926fde9af4ebd6eb04a1b7ef9e46a0b5c9770e"
+    },
+    {
+      "path": "outputs/knn_padding/knn_summary.json",
+      "sha256": "23a9d6da23ab850647af2ca7cebf7dfd4f05a4cc8f6310358f7de0189a48a315"
+    },
+    {
+      "path": "outputs/knn_direct/knn_classification_report.csv",
+      "sha256": "bc942826fc0824ae647527b41b99dcef9a9fc966f4dd7f94f4e9a369af4932f0"
+    },
+    {
+      "path": "outputs/knn_direct/knn_refit_summary.json",
+      "sha256": "ad2f29d80e6aab637520c76d3f5b237a639a46634ae5c69eb30513fd7818177b"
+    },
+    {
+      "path": "outputs/knn_direct/knn_classification_report_refit.csv",
+      "sha256": "856cc0768654f542d1fffd9db72cf317edd6027250180506eef4db424a67275c"
+    },
+    {
+      "path": "scripts/train_knn.py",
+      "sha256": "86eaa85e2ff438c994b6b4517dd3ebfa95fac2d81cfae833e4895aaab5c2d637"
+    },
+    {
+      "path": "scripts/create_split.py",
+      "sha256": "c6db989f03e643be56ad23c123028765c88618275b27b821e0d1440757a0423b"
+    },
+    {
+      "path": "scripts/build_resized_branches.py",
+      "sha256": "a56eb19d258cf5e2fdb53fd181542e503722687c93a990689463fb857737c0eb"
+    },
+    {
+      "path": "kaggle_kernel/main.py",
+      "sha256": "60cc3fbc2ab69802c3c587cebb5a6c6591e8578c53359bcd213c693282ec7b8c"
+    },
+    {
+      "path": "kaggle_kernel_rf/main.py",
+      "sha256": "3e890faf48741b1887f780b8aa35ddd96a8a64008ab1bd99a012e7827ad10a26"
+    },
+    {
+      "path": "app.py",
+      "sha256": "54a9d6d6d47ec2906bcb7a565987f6599cbd141f5f068b6b54107ec10503ed04"
+    },
+    {
+      "path": "inference.py",
+      "sha256": "43afc75e4372e798aacec791be01693a51fe4ca9086f338d5c835ca99e9efe6c"
+    }
+    ,
+    {
+      "path": "outputs/rf/importance_block_map_rf_padding.npy",
+      "sha256": "72a2c2239d352da2756108672df109239b29f161dced9dd4e72f78612bc6aeaa"
+    },
+    {
+      "path": "outputs/knn_padding/knn_classification_report.csv",
+      "sha256": "9a865783bf058d3820f1323adab44f5785801c06eff4a54b772a26fc1391ff58"
+    }
+  ],
+  "deployed_models": [
+    {
+      "path": "outputs/svm/rbf_svc_direct_model.joblib",
+      "sha256": "0f50892156b304b0647fb7a1c840cc39dc7ede4eb517ef389b51be8329373a2c",
+      "pca_components": 256,
+      "fit_samples": 6361,
+      "explained_variance_ratio": 0.44926899671554565,
+      "sklearn_saved_version": "1.6.1"
+    },
+    {
+      "path": "outputs/knn_direct/knn_direct_best.joblib",
+      "sha256": "5579454411b0412af0b660bf0744b758f45823d9bb26705bd1ece4472c911ccc",
+      "pca_components": 100,
+      "fit_samples": 7955,
+      "explained_variance_ratio": 0.32842200994491577,
+      "sklearn_saved_version": "1.9.1"
+    },
+    {
+      "path": "outputs/rf/rf_padding_model.joblib",
+      "sha256": "0af49b9e01549d48cba9f9fb9f3a1adceb2a956b815e719bd308d28fced542e5",
+      "sklearn_saved_version": "1.6.1"
+    }
+  ],
+  "split_local_matches_recorded_bytes": true,
+  "figure_sources": {
+    "samples.png": "outputs/data_cleaning/sample_images.png",
+    "resolution.png": "outputs/data_cleaning/image_resolution.png",
+    "cm-svm-direct.png": "outputs/svm/confusion_matrix_rbf_direct.png",
+    "cm-svm-padding.png": "outputs/svm/confusion_matrix_rbf_padding.png",
+    "cm-rf-padding.png": "outputs/rf/confusion_matrix_rf_padding.png",
+    "cm-knn-refit.png": "outputs/knn_direct/knn_confusion_matrix_refit.png",
+    "rf-importance.png": "re-rendered from outputs/rf/importance_block_map_rf_padding.npy with uncropped Vietnamese axis labels; same 27x27 numerical map",
+    "app-demo.png": "live Streamlit capture at 1440x1000 CSS pixels, device scale 1.25, input test_images/billete/1bil1mon_0001_box2.jpg",
+    "preprocessing.png": "computed from test_images/smartphone/smartphone_0001_box1.jpg using scripts.build_resized_branches direct,padded and skimage HOG"
+  }
+}

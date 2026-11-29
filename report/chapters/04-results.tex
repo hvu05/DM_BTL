@@ -1,0 +1,149 @@
+\chapter{Kết quả và thảo luận}
+\label{chap:results}
+
+Chương này trình bày kết quả của ba họ mô hình SVM, Random Forest và KNN \cite{sklearn,sksvc,skrf,skknn} trên bộ dữ liệu SOHAS \cite{sohas,dataset} đã làm sạch, cùng phân tích lỗi và độ tin cậy; số liệu đọc từ đầu ra của quy trình thực nghiệm \cite{repo}. So sánh chỉ mang tính mô tả vì các mô hình khác nhau về ngân sách tính toán, giao thức chọn siêu tham số và, với KNN, phiên bản tập huấn luyện.
+
+\section{Khung thực nghiệm và kết quả tổng quát}
+\label{sec:results-framework}
+\label{sec:results-overall}
+
+Từ cách chia ở Bảng~\ref{tab:split}, bộ dự đoán luôn chọn súng ngắn đạt Accuracy $662/1588=41.69\%$; F1 của lớp này là $2\times662/(1588+662)$, năm lớp còn lại bằng $0$, nên Macro-F1 cơ sở là $0.0981$. Vượt mức Accuracy này chưa đủ chứng minh chất lượng trên cả sáu lớp.
+
+Nhóm A gồm bốn cấu hình SVM và hai cấu hình RF trên HOG \cite{hog,skhog}, dùng nội suy tuyến tính khi phóng và diện tích khi thu nhỏ; RF có tệp chia tập đã lưu, còn SVM có mã tạo tập tất định với số mẫu từng lớp nhất quán nhưng thiếu bản ghi xác nhận từng định danh ảnh kiểm thử. Nhóm B là KNN huấn luyện lại trên 7.955 ảnh phát triển, nội suy bậc ba khi phóng, đánh giá trên 1.588 ảnh kiểm thử; tệp chia tập trùng từng byte với tệp RF. Do khác ngân sách dữ liệu và quy trình chọn tham số, bảng tổng hợp chỉ đối chiếu các cấu hình đã lưu, không xếp hạng thuần túy thuật toán.
+
+Bảng~\ref{tab:results-main} tổng hợp kết quả. Trong nhóm A, SVM RBF \cite{svm} sau PCA \cite{pca} đạt cao nhất (Accuracy 83.88\%, Macro-F1 0.7632); SVM tuyến tính thấp hơn (Macro-F1 0.6292 ở direct, 0.5745 ở padding). Random Forest \cite{rf} thấp hơn rõ rệt (0.4111 và 0.4263) dù Accuracy vượt mức 41.69\%: mô hình nhận đúng phần lớn \textit{pistol} nhưng thất bại trên nhiều lớp khác.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption[Kết quả kiểm thử của các cấu hình]{Kết quả kiểm thử của các cấu hình. Nhóm A huấn luyện trên 6.361 ảnh; nhóm B trên 7.955 ảnh. Accuracy tính theo phần trăm; các chỉ số macro nằm trong $[0,1]$. Macro-R bằng độ chính xác cân bằng.}
+\label{tab:results-main}
+\begin{tabularx}{\linewidth}{@{}Ylrrrr@{}}
+\toprule
+Mô hình & Nhánh & Accuracy (\%) & Macro-P & Macro-R & Macro-F1 \\
+\midrule
+\multicolumn{6}{@{}p{.97\linewidth}@{}}{\textit{Nhóm A: SVM và RF, huấn luyện trên 6.361 ảnh}} \\
+SVM tuyến tính & Direct & 71.85 & 0.6582 & 0.6125 & 0.6292 \\
+SVM RBF + PCA & Direct & 83.88 & 0.8185 & 0.7345 & 0.7632 \\
+SVM tuyến tính & Padding & 67.51 & 0.5950 & 0.5609 & 0.5745 \\
+SVM RBF + PCA & Padding & 82.05 & 0.8067 & 0.7253 & 0.7506 \\
+Random Forest & Direct & 62.28 & 0.7440 & 0.3899 & 0.4111 \\
+Random Forest & Padding & 63.04 & 0.6379 & 0.3976 & 0.4263 \\
+\midrule
+\multicolumn{6}{@{}p{.97\linewidth}@{}}{\textit{Nhóm B: KNN, huấn luyện trên 7.955 ảnh phát triển}} \\
+KNN (huấn luyện lại) & Direct & 80.92 & 0.7365 & 0.7077 & 0.7174 \\
+\bottomrule
+\end{tabularx}
+\source{Các tệp \texttt{svm\_metrics\_summary.csv}, \texttt{rf\_metrics\_summary.csv} và \texttt{knn\_refit\_summary.json} trong kho mã nguồn~\cite{repo}. Macro-F1 là trung bình F1 từng lớp, không phải trung bình điều hòa của Macro-P và Macro-R.}
+\end{table}
+
+KNN huấn luyện lại đạt Accuracy $80.92\%$ và Macro-F1 $0.7174$, thấp hơn SVM--RBF direct $2.96$ điểm phần trăm và $0.0458$ Macro-F1; tuy nhiên KNN dùng thêm tập xác thực và khác nội suy, nên không thể quy toàn bộ chênh lệch cho cơ chế phân loại.
+
+Hai nhánh KNN lịch sử có 4.773 ảnh kiểm thử (Accuracy 78.69\% và 71.97\%, Macro-F1 0.6909 và 0.6177), chọn tham số bằng xác thực chéo trên dữ liệu phát triển cũ; lần hiện hành có 1.588 ảnh, kế thừa cấu hình direct PCA 100, $k=7$, trọng số theo khoảng cách, khoảng cách Euclid, không tìm kiếm lại. Vì thành phần kiểm thử và nguồn chọn cấu hình khác nhau, chênh lệch không phải mức cải thiện do riêng bước huấn luyện lại.
+
+\section{Phân tích theo lớp}
+\label{sec:results-perclass}
+
+Bảng~\ref{tab:results-perclass} báo cáo ba mô hình được đưa vào ứng dụng minh họa: SVM RBF direct, KNN huấn luyện lại direct và Random Forest padding. Đây là ba cấu hình đại diện cho ba họ thuật toán, không phải ba cấu hình có chỉ số tổng quát cao nhất.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption[Kết quả từng lớp của ba mô hình triển khai]{Precision, Recall và F1 theo lớp của ba mô hình triển khai. Các giá trị nằm trong $[0,1]$; cột cuối là số ảnh kiểm thử. Tên lớp gốc tương ứng với Bảng~\ref{tab:cleaning}.}
+\label{tab:results-perclass}
+\begin{tabularx}{\linewidth}{@{}Ylrrrr@{}}
+\toprule
+Mô hình & Lớp & Precision & Recall & F1 & Số ảnh \\
+\midrule
+SVM RBF & billete & 0.6369 & 0.7752 & 0.6993 & 129 \\
+SVM RBF & knife & 0.8979 & 0.8772 & 0.8875 & 391 \\
+SVM RBF & monedero & 0.8315 & 0.5481 & 0.6607 & 135 \\
+SVM RBF & pistol & 0.8375 & 0.9502 & 0.8903 & 662 \\
+SVM RBF & smartphone & 0.9198 & 0.7563 & 0.8301 & 197 \\
+SVM RBF & tarjeta & 0.7872 & 0.5000 & 0.6116 & 74 \\
+\midrule
+KNN & billete & 0.5827 & 0.6279 & 0.6045 & 129 \\
+KNN & knife & 0.8647 & 0.8824 & 0.8734 & 391 \\
+KNN & monedero & 0.7692 & 0.5185 & 0.6195 & 135 \\
+KNN & pistol & 0.8526 & 0.9003 & 0.8758 & 662 \\
+KNN & smartphone & 0.8500 & 0.7766 & 0.8117 & 197 \\
+KNN & tarjeta & 0.5000 & 0.5405 & 0.5195 & 74 \\
+\midrule
+Random Forest & billete & 0.8462 & 0.0853 & 0.1549 & 129 \\
+Random Forest & knife & 0.7616 & 0.6292 & 0.6891 & 391 \\
+Random Forest & monedero & 0.7826 & 0.2667 & 0.3978 & 135 \\
+Random Forest & pistol & 0.5587 & 0.9275 & 0.6973 & 662 \\
+Random Forest & smartphone & 0.8785 & 0.4772 & 0.6184 & 197 \\
+Random Forest & tarjeta & 0.0000 & 0.0000 & 0.0000 & 74 \\
+\bottomrule
+\end{tabularx}
+\source{Các báo cáo từng lớp SVM, RF và KNN hiện hành trong kho mã nguồn~\cite{repo}.}
+\end{table}
+
+Súng ngắn có Recall cao nhất ở cả ba mô hình ($0.9502$, $0.9003$, $0.9275$) nhưng cũng là lớp lớn nhất, nên hai quan sát chưa chứng minh quan hệ nhân quả. Precision tương ứng chỉ là $0.8375$, $0.8526$ và $0.5587$; riêng RF có khoảng $44.13\%$ dự đoán súng ngắn thuộc lớp khác, nên Recall cao phải được xem cùng số cảnh báo sai.
+
+Thẻ ngân hàng là điểm yếu rõ rệt: trên 74 ảnh, SVM--RBF đạt Precision $0.7872$ nhưng Recall $0.5000$, KNN đạt $0.5000$ và $0.5405$, còn RF không nhận đúng ảnh nào; mỗi ảnh sai làm Recall lớp này đổi khoảng $1.35$ điểm phần trăm. Kết quả không chứng minh lớp thẻ không thể phân biệt, chỉ cho thấy cấu hình hiện tại chưa xử lý tốt. Với tiền giấy, SVM--RBF đạt Recall $0.7752$/F1 $0.6993$, còn RF chỉ đúng 11/129 ảnh dù Precision $0.8462$. Ví tiền có Recall thấp ở cả ba mô hình; dao và điện thoại tốt hơn với SVM/KNN nhưng vẫn nhầm sang súng ngắn.
+
+\section{Ma trận nhầm lẫn và cấu trúc lỗi}
+\label{sec:results-cm}
+
+Ba ma trận khác cách chuẩn hóa: Hình~\ref{fig:results-cm-svm} và Hình~\ref{fig:results-cm-rf} chuẩn hóa theo hàng (hình RF kèm số đếm), còn Hình~\ref{fig:results-cm-knn} dùng số đếm thô; chỉ nên so sánh cấu trúc trong cùng một hình.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\linewidth]{assets/cm-svm-direct.png}
+\caption[Ma trận nhầm lẫn SVM--RBF trực tiếp]{Ma trận nhầm lẫn SVM--RBF trực tiếp, chuẩn hóa theo hàng. Mỗi hàng là một lớp thực; các ô cộng lại xấp xỉ $100\%$.}
+\label{fig:results-cm-svm}
+\end{figure}
+
+Với SVM RBF, \textit{pistol} đúng 95.0\%, \textit{knife} 87.7\%, \textit{billete} 77.5\% và \textit{smartphone} 75.6\%. Hai điểm yếu là \textit{monedero} (54.8\%, trong đó 21.5\% thành \textit{pistol}) và \textit{tarjeta} (50.0\%, 24.3\% thành \textit{billete}, 17.6\% thành \textit{pistol}). Chiều \textit{knife} sang \textit{pistol} chiếm 11.3\%, còn chiều ngược lại 2.9\%, cho thấy lỗi không đối xứng và mô hình có xu hướng mở rộng vùng \textit{pistol}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\linewidth]{assets/cm-rf-padding.png}
+\caption[Ma trận nhầm lẫn RF nhánh đệm]{Ma trận nhầm lẫn RF nhánh đệm, chuẩn hóa theo hàng kèm số đếm trong ngoặc.}
+\label{fig:results-cm-rf}
+\end{figure}
+
+RF tập trung lỗi vào nhãn súng ngắn: 70/74 ảnh thẻ ngân hàng, 100/129 ảnh tiền giấy, 85/135 ảnh ví tiền và 86/197 ảnh điện thoại bị gán vào lớp này. Xu hướng này giải thích sự đồng thời của Recall súng cao, Precision súng thấp và F1 thấp ở các lớp nhỏ.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\linewidth]{assets/cm-knn-refit.png}
+\caption[Ma trận nhầm lẫn KNN huấn luyện lại]{Ma trận nhầm lẫn KNN huấn luyện lại trên nhánh trực tiếp, hiển thị số đếm thô, không chuẩn hóa.}
+\label{fig:results-cm-knn}
+\end{figure}
+
+KNN nhận đúng 596/662 ảnh súng ngắn, 345/391 ảnh dao, 153/197 ảnh điện thoại, 81/129 ảnh tiền giấy, 70/135 ảnh ví tiền và 40/74 ảnh thẻ ngân hàng. Có 12 ảnh thẻ bị nhầm thành tiền giấy, 10 ảnh thành súng ngắn và 25 ảnh ví tiền bị gán thành súng. Lỗi xuất hiện ở nhiều họ mô hình, gợi ý cần xem xét cả biểu diễn và phân bố dữ liệu, nhưng chưa đủ bằng chứng xác định nguyên nhân chính.
+
+\section{Hai cách đổi kích thước}
+\label{sec:results-preproc}
+
+Hai cách đổi kích thước đánh đổi giữa biến dạng hình học và diện tích dành cho nội dung ảnh. Trong các cấu hình đã lưu, SVM đạt Macro-F1 cao hơn ở direct, RF nhỉnh hơn ở padding; KNN hiện hành chỉ có direct được đánh giá trên 1.588 ảnh.
+
+\textit{tarjeta} cho thấy chiều hướng có thể đảo ngược. Ở SVM RBF, padding đạt F1 0.6557 so với 0.6116 của direct, nhờ Precision tăng $0.7872\to0.8333$ và Recall $0.5000\to0.5405$; ở SVM tuyến tính, padding làm F1 giảm $0.4444\to0.4127$ (Recall giữ $0.3514$, Precision giảm $0.6047\to0.5000$). Với RF, cả hai nhánh gần như không nhận ra \textit{tarjeta}; padding đẩy 70/74 mẫu sang \textit{pistol}. Không thể kết luận padding tốt hơn cho lớp thiểu số chỉ từ vài ô ma trận.
+
+Một giả thuyết hợp lý là ảnh SOHAS được cắt từ khung phát hiện nên đối tượng đã chiếm phần lớn khung hình; direct giữ độ phân giải tương đối của đối tượng, còn padding thêm biên xám và giảm số pixel dành cho đối tượng. Giả thuyết này chưa được kiểm chứng bằng thí nghiệm tách biệt tỉ lệ khung hình, kích thước đối tượng và loại nền.
+
+\section{Tinh chỉnh và độ nhạy siêu tham số}
+\label{sec:results-tuning}
+
+Trên nhánh direct, Macro-F1 xác thực của SVM tuyến tính gần như không đổi khi $C$ tăng từ $0.001$ đến $100$ (cao nhất $0.6037$ tại $C=0.001$, các giá trị còn lại xấp xỉ $0.601$), nên lưới này chưa cho thấy lợi ích rõ rệt của việc tăng hệ số phạt. Với SVM--RBF, $C=10$, $\gamma=\text{scale}$ đạt $0.7245$, gần với $0.7244$ tại $C=50$; tại $C=10$, $\gamma=0.01$ và $0.001$ chỉ đạt $0.0979$ và $0.1489$. Độ nhạy này phù hợp với vai trò của hệ số nhân đối với độ tương đồng, nhưng chưa được kiểm tra bằng phân bố khoảng cách hay ma trận nhân; như đã phân tích ở Chương~\ref{chap:method}, tỷ lệ phương sai PCA giữ lại không phải tỷ lệ dự đoán đúng.
+
+RF chọn cấu hình bằng Macro-F1 trung bình của xác thực chéo năm phần từ lưới 18 tổ hợp: direct gồm 50 cây không giới hạn độ sâu, padding gồm 200 cây độ sâu 20, cả hai không cân bằng trọng số lớp. Trên nhánh đệm, cấu hình được chọn đạt $0.4222$ (độ lệch chuẩn $0.0193$); cùng cấu hình với \code{balanced} đạt $0.4043$ và \code{balanced\_subsample} đạt $0.3966$, không ủng hộ tăng trọng số lớp trong đúng lưới này. Lưới KNN lịch sử gồm 48 tổ hợp, chọn cấu hình direct PCA 100, $k=7$, trọng số theo khoảng cách, khoảng cách Euclid, đạt $0.6803$; lần huấn luyện lại không tạo kết quả xác thực chéo mới.
+
+\section{Chi phí tính toán}
+\label{sec:results-time}
+
+Thời gian ghi nhận không cùng ranh giới: SVM chỉ tính huấn luyện SVC cuối trên PCA 256 có sẵn (4.78 s), không gồm scaler, PCA, tìm kiếm và không ghi thời gian dự đoán; RF gồm huấn luyện 200 cây trên HOG (70.21 s) và dự đoán 1.588 ảnh (0.12 s); KNN gồm scaler, PCA, KNN trên 7.955 ảnh (9.07 s) và dự đoán 0.23 s. SVM/RF chạy trên Kaggle, KNN cục bộ; do khác môi trường và ranh giới, các số chỉ mô tả chi phí, không xếp hạng tốc độ.
+
+\section{Các mối đe dọa đối với tính hợp lệ}
+\label{sec:results-validity}
+
+\textbf{Tính độc lập của dữ liệu.} Làm sạch chỉ loại bản sao trùng hoàn toàn theo SHA-256; cơ chế chia có hỗ trợ nhóm gần trùng khi có thông tin nhưng tệp hiện hành không ghi nhận nhóm này. Ảnh cùng nguồn có thể còn xuất hiện ở nhiều tập, nên kết quả chưa chứng minh khả năng khái quát sang video, cảnh quay hay người cầm mới.
+
+\textbf{Mức kiểm soát của phép so sánh.} SVM chọn tham số trên xác thực, RF dùng xác thực chéo trong huấn luyện, còn KNN hiện hành kế thừa cấu hình từ phiên bản đánh giá cũ, dùng thêm dữ liệu xác thực và khác nội suy. Tính độc lập giữa lần chọn cấu hình lịch sử và tập kiểm thử hiện hành chưa được xác nhận, nên đây không phải phép đối chứng hoàn toàn.
+
+\textbf{Độ ổn định của kết quả.} Chỉ một cách chia hiện hành được phân tích, chưa có đánh giá lặp lại, khoảng tin cậy hay kiểm thử ngoài SOHAS. Lớp thẻ ngân hàng có ít mẫu nên chênh lệch nhỏ cần diễn giải thận trọng; làm tròn số cũng có thể che khác biệt giữa các cấu hình gần nhau.
+
+\textbf{Tính tương thích khi triển khai.} Hệ thống đóng sáu lớp. SVM triển khai có thêm hiệu chuẩn sigmoid; RF và KNN chưa hiệu chuẩn. Các bảng SVM phía trên vẫn là kết quả trước hiệu chuẩn. Huấn luyện đọc lại ảnh JPEG đã đổi kích thước, còn suy luận xử lý trực tiếp mảng ảnh; ảnh hưởng sai khác này chưa được định lượng. Mô hình SVM/RF gốc lưu với scikit-learn 1.6.1, còn môi trường triển khai và bộ hiệu chuẩn dùng 1.9.1; đây là rủi ro tái lập, không phải bằng chứng các chỉ số đã lưu là sai.

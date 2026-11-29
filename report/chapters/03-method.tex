@@ -1,0 +1,158 @@
+\chapter{Phương pháp nghiên cứu}
+\label{chap:method}
+
+\section{Thiết kế nghiên cứu và chuỗi lập luận}
+Đề tài dùng nghiên cứu thực nghiệm trên ảnh có nhãn: kiểm tra dữ liệu, xây dựng biểu diễn HOG, chọn cấu hình rồi đánh giá tổng thể và từng lớp. Mục tiêu là kiểm tra mức phù hợp của từng quyết định với dữ liệu, không chỉ tìm cấu hình có chỉ số cao. Lập luận đi theo bốn bước --- ý tưởng, dẫn dắt, phản biện, minh chứng --- nhưng không đồng nghĩa mọi xu hướng quan sát đều đã được chứng minh nguyên nhân.
+
+Cần phân biệt hai nhóm hoạt động: đổi kích thước và HOG có cấu hình cố định; còn trung bình, độ lệch chuẩn, thành phần PCA và bộ phân loại đều học từ tập huấn luyện. Tách biệt hai nhóm là điều kiện để tránh dùng thông tin kiểm thử khi xây dựng mô hình.
+
+\section{Thu thập, khảo sát và làm sạch dữ liệu}
+\subsection{Nguồn dữ liệu và đơn vị quan sát}
+Dữ liệu lấy từ bản phân phối SOHAS Classification trên Kaggle~\cite{dataset}; nguồn gốc và ý nghĩa sáu lớp được đối chiếu với mô tả chính thức~\cite{sohas}. Mỗi ảnh là một vùng vật thể đã cắt sẵn; nhãn thư mục gốc được ánh xạ cố định sang tên tiếng Việt.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Quy mô dữ liệu trước và sau khi loại bản sao trùng hoàn toàn}
+\label{tab:cleaning}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+\textbf{Nhãn gốc} & \textbf{Tên sử dụng} & \textbf{Ảnh ban đầu} & \textbf{Ảnh sạch}\\\midrule
+billete & Tiền giấy & 777 & 777\\
+knife & Dao & 2.349 & 2.349\\
+monedero & Ví tiền & 813 & 813\\
+pistol & Súng ngắn & 3.975 & 3.974\\
+smartphone & Điện thoại & 1.184 & 1.184\\
+tarjeta & Thẻ ngân hàng & 446 & 446\\\midrule
+\textbf{Tổng} & & \textbf{9.544} & \textbf{9.543}\\
+\bottomrule
+\end{tabular}
+\source{\path{outputs/data_cleaning/cleaning_summary.csv}.}
+\end{table}
+
+Sau làm sạch, súng ngắn nhiều gấp khoảng $8.91$ lần thẻ ngân hàng, nên bộ phân loại ưu tiên lớp lớn có thể đạt Accuracy cao mà vẫn không phân biệt đủ sáu lớp. Vì vậy Macro-F1 là tiêu chí chính khi chọn tham số, kèm độ thu hồi và F1 từng lớp. Hình~\ref{fig:samples} minh họa đa dạng góc nhìn và mức che khuất.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.87\linewidth,height=.64\textheight,keepaspectratio]{assets/samples.png}
+\caption[Ảnh mẫu của sáu lớp SOHAS]{Một số ảnh hợp lệ thuộc sáu lớp SOHAS, thể hiện thay đổi góc nhìn, hình dạng và mức che khuất; đây không phải một tập đánh giá độc lập.}
+\label{fig:samples}
+\source{Hình khảo sát lưu trong \path{outputs/data_cleaning/sample_images.png}; ảnh gốc từ SOHAS~\cite{sohas,dataset}.}
+\end{figure}
+
+\subsection{Kiểm tra và xử lý bản sao}
+\argument{Ý tưởng và cơ sở.} Mỗi tệp được kiểm tra giải mã, ghi kích thước và nhãn; SHA-256 phát hiện tệp giống hệt. Bản kê dữ liệu sạch là đầu vào thống nhất thay vì để từng thuật toán tự quét thư mục. Nhóm giữ một ảnh đại diện cho nhóm trùng cùng nhãn và loại nhóm có cùng nội dung ở nhiều nhãn; chỉ một nhóm hai tệp trùng thuộc lớp súng ngắn nên một tệp bị loại.
+
+\argument{Phản biện.} Băm chỉ xác nhận giống nhau ở mức byte: hai khung hình kế tiếp hay hai ảnh khác chất lượng nén có thể gần giống nhưng khác SHA-256, nên loại trùng hoàn toàn chưa đủ khẳng định các tập độc lập theo nguồn.
+
+\argument{Minh chứng và giới hạn.} Tệp chia tập hiện hành có 9.543 khóa nhóm ảnh, mỗi khóa còn một ảnh: 9.542 khóa dùng \code{image\_id} --- đường dẫn tương đối đầy đủ gồm tên thư mục, tên tệp, không bỏ hậu tố \code{\_boxN} --- và một khóa dùng mã nhóm trùng. Vì vậy các vùng cắt từ cùng khung hình không được ràng buộc cùng tập; không có khóa gần trùng nên báo cáo không khẳng định độc lập theo nguồn ảnh.
+
+\section{Chia dữ liệu và kiểm soát rò rỉ thông tin}
+\subsection{Nguyên tắc chia tập}
+Tỷ lệ mục tiêu $4/1/1$ cho huấn luyện, xác thực và kiểm thử, tương ứng $66.67\%$, $16.67\%$ và $16.67\%$. Trong từng lớp, nhóm ảnh được xáo trộn xác định bằng hạt giống 42; mỗi nhóm được gán vào tập còn thiếu nhiều nhất so với số mục tiêu của lớp, toàn bộ thành viên cùng tập. Số thực tế lệch nhẹ do làm tròn và kích thước nhóm.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Số ảnh trong cách chia dữ liệu hiện hành}
+\label{tab:split}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Lớp} & \textbf{Huấn luyện} & \textbf{Xác thực} & \textbf{Kiểm thử} & \textbf{Tổng}\\\midrule
+Tiền giấy & 518 & 130 & 129 & 777\\
+Dao & 1.566 & 392 & 391 & 2.349\\
+Ví tiền & 542 & 136 & 135 & 813\\
+Súng ngắn & 2.649 & 663 & 662 & 3.974\\
+Điện thoại & 789 & 198 & 197 & 1.184\\
+Thẻ ngân hàng & 297 & 75 & 74 & 446\\\midrule
+\textbf{Tổng} & \textbf{6.361} & \textbf{1.594} & \textbf{1.588} & \textbf{9.543}\\
+\bottomrule
+\end{tabular}
+\source{Tổng hợp từ \path{outputs/rf/split_used.csv}; tệp \path{dataset/split.csv} hiện hành có nội dung byte giống hệt.}
+\end{table}
+
+\argument{Dẫn dắt và phản biện.} Giữ tỷ lệ lớp giúp lớp ít ảnh vẫn có mẫu xác thực và kiểm thử, và dùng chung ánh xạ giúp so sánh hai nhánh công bằng hơn. Tuy nhiên phân tầng không đồng nghĩa độc lập theo nguồn ảnh. RF và lần huấn luyện lại KNN có tệp chia tập đối chiếu trực tiếp; SVM có số lượng kiểm thử theo lớp nhất quán nhưng không có tệp chia tập riêng để xác nhận từng định danh.
+
+\subsection{Phạm vi học tham số của từng mô hình}
+Với SVM, bộ chuẩn hóa và PCA chỉ ước lượng trên tập huấn luyện; cấu hình chọn bằng Macro-F1 trên xác thực rồi đánh giá trên kiểm thử. RF dùng xác thực chéo phân tầng năm phần bên trong tập huấn luyện, xác thực ngoài chỉ để tham khảo. KNN gốc hợp huấn luyện với xác thực thành tập phát triển và ước lượng lại chuẩn hóa, PCA trong từng lần chia.
+
+Lần huấn luyện lại hiện hành dùng cấu hình cũ, huấn luyện trên 7.955 ảnh phát triển và đánh giá lại 1.588 ảnh kiểm thử, không phải tìm kiếm mới. Báo cáo KNN lịch sử dùng 4.773 ảnh kiểm thử, khác quy mô với 1.588. Thiếu ánh xạ đầy đủ của lần tìm kiếm cũ nên chưa thể xác nhận tính độc lập giữa dữ liệu chọn cấu hình lịch sử và tập kiểm thử hiện hành.
+
+\section{Tiền xử lý ảnh: co giãn trực tiếp và giữ tỷ lệ}
+\argument{Ý tưởng.} Mọi ảnh cần cùng kích thước để HOG có cùng số chiều, nhưng chuẩn hóa có thể làm đổi hình dạng vật thể; nhóm khảo sát hai phương án thay vì giả định giữ tỷ lệ luôn tốt hơn.
+
+Với ảnh rộng $w$, cao $h$, phương án trực tiếp dùng $s_x=224/w$, $s_y=224/h$; khi $w\ne h$ hình dạng bị kéo theo một trục nhưng toàn bộ lưới HOG phủ vùng có nội dung. Phương án giữ tỷ lệ chọn $s=\min(224/w,224/h)$, $w'=\operatorname{round}(sw)$, $h'=\operatorname{round}(sh)$, đặt ảnh giữa nền xám BGR $(128,128,128)$; phần đệm hai phía lệch tối đa một điểm ảnh.
+
+\argument{Dẫn dắt và phản biện.} Giữ tỷ lệ bảo toàn hình dáng nhưng vật thể có thể chỉ chiếm phần nhỏ lưới; với ảnh hẹp dài, nhiều ô HOG nằm trong đệm và đường ranh ảnh--nền tạo gradient không thuộc vật thể. Co giãn trực tiếp làm méo hình nhưng đưa nội dung phủ toàn ảnh chuẩn hóa. Hai hệ quả trái chiều buộc chất lượng phải được quyết định bằng số liệu.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{assets/preprocessing.png}
+\caption[Hai nhánh tiền xử lý và biểu diễn HOG]{Minh họa ảnh gốc, hai cách chuẩn hóa kích thước và HOG, dùng ảnh \code{smartphone\_0001\_box1.jpg}; các biến đổi được tạo bằng hàm tiền xử lý cục bộ.}
+\label{fig:preprocess}
+\source{Ảnh từ SOHAS~\cite{sohas,dataset}; hình do nhóm tổng hợp.}
+\end{figure}
+
+\argument{Minh chứng.} Trong kết quả SVM, nhánh trực tiếp có Macro-F1 tổng thể cao hơn nhánh đệm, nhưng riêng lớp thẻ ngân hàng của SVM--RBF lại cao hơn khi dùng đệm; với RF, nhánh đệm nhỉnh hơn. Điều này bác bỏ khẳng định một cách đổi kích thước luôn ưu việt với mọi thuật toán và mọi lớp.
+
+\subsection{Tính nhất quán giữa huấn luyện và suy luận}
+SVM và RF huấn luyện trong kernel Kaggle dùng nội suy tuyến tính khi phóng và nội suy diện tích khi thu nhỏ; quy trình cục bộ cho KNN dùng nội suy bậc ba khi cả hai chiều nhỏ hơn kích thước đích và nội suy diện tích trong các trường hợp còn lại. Cùng tên \code{direct} vì vậy chưa đủ bảo đảm hai ảnh đầu vào HOG giống nhau, nên ứng dụng giữ riêng cấu hình tiền xử lý theo nguồn mô hình. Quy trình huấn luyện đọc lại ảnh JPEG đã lưu, còn ứng dụng trích xuất trực tiếp từ mảng ảnh; tác động của nén JPEG chưa được khảo sát riêng.
+
+\section{Trích xuất HOG và lựa chọn giảm chiều}
+\subsection{Cấu hình đặc trưng cố định}
+Ảnh màu sau chuẩn hóa được chuyển sang ảnh xám rồi trích HOG với 9 khoảng hướng, ô $8\times8$ điểm ảnh, khối $2\times2$ ô và chuẩn hóa L2-Hys~\cite{hog,skhog}. Với ảnh $224\times224$, mỗi trục có 28 ô và 27 vị trí khối chồng lấp, vectơ cuối có $D=27\times27\times2\times2\times9=26\,244$ thành phần \code{float32}. Nhãn được ánh xạ theo thứ tự lớp cố định để đầu ra số không bị diễn giải sai.
+
+\argument{Cơ sở và phản biện.} HOG tách biểu diễn ảnh khỏi thuật toán ra quyết định nên phù hợp khảo sát ba bộ phân loại truyền thống; đặc trưng gradient hạn chế phụ thuộc màu. Tuy nhiên bỏ màu có thể mất nguồn phân biệt khi hai vật thể có hình chữ nhật tương tự; nhóm không xem ảnh xám là chắc chắn tốt hơn vì chưa có thí nghiệm đối chứng riêng.
+
+\subsection{Chuẩn hóa và PCA theo yêu cầu mô hình}
+SVM dùng StandardScaler với \code{with\_mean=False}, tức chia các chiều cho độ lệch chuẩn học từ tập huấn luyện mà không trừ trung bình; ở nhánh RBF, PCA sau đó vẫn định tâm nội tại. KNN dùng StandardScaler mặc định có trừ trung bình rồi PCA. RF dùng trực tiếp HOG, không chuẩn hóa hay PCA.
+
+\argument{Phản biện.} Số chiều lớn làm tăng chi phí lưu trữ và tính khoảng cách; PCA giảm chiều nhưng chỉ tối ưu phương sai giữ lại, không tối ưu trực tiếp độ tách sáu lớp. Tín hiệu hiếm ít đóng góp phương sai tổng thể vẫn có thể quan trọng cho lớp thẻ ngân hàng, nên PCA không đơn thuần là loại bỏ thông tin thừa.
+
+\argument{Minh chứng.} Siêu dữ liệu mô hình SVM cho thấy 256 thành phần giữ khoảng $44.93\%$ phương sai của đặc trưng đã chuẩn hóa trên 6.361 ảnh huấn luyện; KNN hiện hành giữ 100 thành phần, khoảng $32.84\%$ trên 7.955 ảnh phát triển. Đây là tỷ lệ phương sai, không phải tỷ lệ thông tin nhãn và không suy trực tiếp ra mức giảm Accuracy; hai tỷ lệ cũng không tạo thành phép so sánh riêng vì tập ước lượng và cấu hình chuẩn hóa khác nhau.
+
+\section{Xây dựng và lựa chọn cấu hình mô hình}
+\subsection{SVM tuyến tính và SVM nhân RBF}
+\argument{Ý tưởng.} SVM tuyến tính là cấu hình đối chiếu cho khả năng phân tách trong không gian HOG chuẩn hóa; SVM nhân RBF sau PCA cho phép biên phi tuyến. Khảo sát cả hai cho biết cấu hình phi tuyến có lợi trong kết quả hiện có hay không, nhưng không tách riêng tác động của nhân và PCA.
+
+LinearSVC khảo sát $C\in\{0.001,0.01,0.1,1,10,100\}$. SVM--RBF cố định PCA 256 thành phần (SVD ngẫu nhiên, hạt giống 42), lưới $C\in\{1,10,50\}$ và $\gamma\in\{\text{scale},0.01,0.001\}$; cả hai dùng trọng số lớp cân bằng. Mỗi cấu hình huấn luyện trên tập huấn luyện, tính Macro-F1 trên xác thực và chọn cao nhất.
+
+\argument{Phản biện và minh chứng.} $\gamma$ quá lớn làm tương đồng giữa các mẫu giảm nhanh, quá nhỏ làm biên thiếu linh hoạt; PCA có thể loại bỏ tín hiệu phân loại, còn chuẩn hóa làm đổi khoảng cách mà nhân RBF sử dụng. Nhánh trực tiếp chọn $C=10$, $\gamma=\text{scale}$ với Macro-F1 xác thực $0.7245$; $C=50$, $\gamma=\text{scale}$ đạt $0.7244$, rất gần. Hai giá trị $\gamma$ cố định thấp hơn đáng kể, hỗ trợ điều chỉnh hệ số nhân theo thang dữ liệu nhưng chưa chứng minh lưới bao phủ cấu hình tối ưu toàn cục.
+
+Riêng mô hình triển khai được bổ sung hiệu chuẩn sigmoid trên 1.594 ảnh xác thực, giữ cố định toàn bộ pipeline SVM--RBF đã học. Đặc trưng hiệu chuẩn dùng đúng tiền xử lý suy luận; tập kiểm thử không tham gia ước lượng sigmoid. Xác thực đã từng được dùng chọn siêu tham số nên đây chưa phải đánh giá độc lập chất lượng xác suất. Nhãn sau hiệu chuẩn có thể thay đổi; các bảng chỉ số thực nghiệm trong báo cáo vẫn mô tả SVM trước hiệu chuẩn.
+
+\subsection{KNN kết hợp chuẩn hóa và PCA}
+\argument{Ý tưởng.} Nếu ảnh cùng lớp có cấu trúc HOG tương tự, các mẫu gần nhau có thể cung cấp bằng chứng cho dự đoán; chuỗi StandardScaler--PCA--KNN giúp các phép biến đổi được ước lượng trên đúng phần huấn luyện của mỗi lần xác thực chéo~\cite{sklearn,skknn}. Lưới gồm thành phần PCA $\{100,200,300\}$, số láng giềng $\{3,5,7,11\}$, bỏ phiếu \code{uniform}/\code{distance} và khoảng cách Euclid/Manhattan --- $3\times4\times2\times2=48$ cấu hình mỗi nhánh, chọn theo Macro-F1 trung bình của xác thực chéo phân tầng năm phần.
+
+\argument{Phản biện.} Trong không gian nhiều chiều khoảng cách có thể kém phân biệt, và vùng lân cận của lớp nhỏ dễ bị lớp lớn chi phối; giảm chiều và bỏ phiếu theo khoảng cách có cơ sở nhưng không bảo đảm khắc phục mất cân bằng. Chất lượng láng giềng còn phụ thuộc nội suy ảnh, chuẩn hóa và phần thông tin PCA giữ lại.
+
+\argument{Minh chứng.} Báo cáo lịch sử chọn 100 thành phần PCA, $k=7$, khoảng cách Euclid và trọng số theo khoảng cách; lần huấn luyện lại dùng đúng bộ này. Kết quả mới lưu riêng với hậu tố \code{refit}, không thay báo cáo cũ vì số mẫu kiểm thử khác nhau (4.773 so với 1.588). Macro-F1 xác thực chéo lịch sử $0.6803$ chỉ là nguồn gốc chọn tham số, không phải kết quả vừa đo trên cách chia hiện hành.
+
+\subsection{Random Forest trên đặc trưng HOG}
+\argument{Ý tưởng.} RF kết hợp nhiều cây quyết định; mỗi cây dùng mẫu bootstrap và xét tập con đặc trưng tại mỗi nút. Xác suất lớp được lấy trung bình khi suy luận~\cite{rf,skrf}; cấu hình dùng \code{max\_features="sqrt"}. Lưới gồm 50, 100 hoặc 200 cây; độ sâu 20 hoặc không giới hạn; trọng số lớp không cân bằng lại, \code{balanced} hoặc \code{balanced\_subsample}. Tổng cộng có 18 cấu hình, đánh giá bằng xác thực chéo phân tầng năm phần; khi Macro-F1 bằng nhau, ưu tiên ít cây hơn.
+
+\argument{Phản biện và minh chứng.} HOG có cấu trúc không gian và tương quan, trong khi một nút cây chỉ chia theo một chiều; RF vì vậy có thể khó khai thác cấu trúc cần phối hợp nhiều cạnh. Đây là giả thuyết giải thích, chưa được cô lập bằng đối chứng. Nhánh trực tiếp chọn 50 cây không giới hạn độ sâu; nhánh đệm chọn 200 cây, độ sâu 20; cả hai không cân bằng lại trọng số. Kết quả thấp ở một số lớp nhỏ cho thấy cấu hình tốt nhất trong lưới chưa đáp ứng đầy đủ mục tiêu sáu lớp.
+
+\section{Phương pháp trình bày và diễn giải kết quả}
+Kết quả được trình bày theo ba mức: tổng hợp cấu hình, chỉ số từng lớp và ma trận nhầm lẫn. Macro-F1 là tiêu chí lựa chọn; Accuracy mô tả tỷ lệ dự đoán đúng theo phân bố mẫu thực tế. Phạm vi kết luận của từng nhóm bằng chứng được tổng hợp trong Bảng~\ref{tab:evidence-scope}.
+
+Với ma trận nhầm lẫn chuẩn hóa theo hàng, mỗi ô là tỷ lệ một lớp thực được dự đoán sang lớp khác; cột súng ngắn đậm ngoài đường chéo biểu thị xu hướng gán vật thể khác thành súng. Với ma trận số đếm của KNN, lớp lớn có thể đậm hơn chỉ vì nhiều mẫu hơn; báo cáo không đối chiếu trực tiếp cường độ màu giữa hai cách biểu diễn.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Mức độ kết luận cho phép của các nhóm bằng chứng}
+\label{tab:evidence-scope}
+\begin{tabularx}{\linewidth}{@{}p{.26\linewidth}YY@{}}
+\toprule
+\textbf{Bằng chứng} & \textbf{Có thể kết luận} & \textbf{Chưa thể kết luận}\\\midrule
+Hai nhánh cùng họ SVM/RF & Xu hướng kết quả khi dùng mỗi cấu hình tiền xử lý. & Một kiểu đổi kích thước luôn tốt hơn với mọi thuật toán.\\
+Bảng SVM, RF và KNN huấn luyện lại & Hiệu quả của các mô hình cụ thể đã lưu. & Thứ hạng thuần túy của thuật toán trong cùng ngân sách huấn luyện.\\
+Báo cáo KNN cũ và mới & Kết quả và quy mô kiểm thử của từng lần. & Mức cải thiện do riêng bước huấn luyện lại khi cách chia đã thay đổi.\\
+Ma trận nhầm lẫn & Lớp đích của các dự đoán sai. & Nguyên nhân thị giác của mọi lỗi nếu chưa khảo sát từng ảnh.\\
+Ảnh chạy ứng dụng & Khả năng nhận ảnh và hiển thị dự đoán. & Hiệu quả trên dữ liệu ngoài SOHAS hoặc mức an toàn thực tế.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Các cơ chế như biến dạng hình học, tác động phần đệm, cấu trúc lân cận và thiên lệch lớp được dùng để giải thích theo lý thuyết; khi chưa có thí nghiệm chỉ đổi một yếu tố, nhóm diễn đạt chúng như khả năng giải thích. Chênh lệch nhỏ trên một tập kiểm thử đơn lẻ không được mô tả là có ý nghĩa thống kê vì chưa có ước lượng biến thiên qua nhiều lần chia hay khoảng tin cậy phù hợp.
+
+\section{Tổng hợp phương pháp}
+Phương pháp đặt tính truy vết và giới hạn kết luận ngang với chất lượng dự đoán. Dữ liệu sạch, ánh xạ chia tập và cấu hình HOG tạo nền tảng chung; chuẩn hóa, giảm chiều và chọn siêu tham số tạo nên các quy trình cụ thể. Kết quả cần được đọc trong bối cảnh đó, đặc biệt khi KNN hiện hành dùng phạm vi huấn luyện và nguồn chọn tham số khác SVM/RF. Ba nguyên tắc cho phần thảo luận: đối chiếu chỉ số tổng thể với từng lớp; phân biệt bằng chứng quan sát với giải thích nhân quả; và không suy rộng từ ảnh đã cắt trên SOHAS sang hệ thống cảnh báo ngoài thực tế.
