@@ -39,3 +39,12 @@ dataset/
 Sohas_weapon-Classification/
 *.joblib
 *.npz
+
+# Trained pipelines shipped with the demo (keep other model dumps ignored).
+!outputs/svm/rbf_svc_direct_model.joblib
+!outputs/svm/rbf_svc_padding_model.joblib
+!outputs/svm/linearsvc_direct_model.joblib
+!outputs/svm/linearsvc_padding_model.joblib
+!outputs/rf/rf_direct_model.joblib
+!outputs/rf/rf_padding_model.joblib
+!outputs/knn_direct/knn_direct_best.joblib
