@@ -10,11 +10,15 @@ Từ thư mục `report/`, với TeX Live có hỗ trợ tiếng Việt (vntex),
 latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 ```
 
+Trên Overleaf: import ZIP, chọn **Menu → Main document → `main.tex`**
+(hoặc `report/main.tex` nếu import nguyên kho mã nguồn), dùng compiler **pdfLaTeX**.
+Các tệp trong `config/` chỉ là cấu hình được `main.tex` nạp, không biên dịch riêng.
+
 Bản nguồn tự chứa logo và hình. Các thành phần trình bày được lấy trực tiếp từ mẫu: lớp `article`, đánh số La Mã, lề và header/footer của mẫu, giãn dòng 1.5. Chữ thân bài 13pt theo điều chỉnh được cho phép. Các dấu kiểm tra số liệu nằm trong `evidence/source-manifest.json`, không đưa thành phụ lục trong PDF.
 
 ## Thông tin bìa
 
-Mẫu gốc mang thông tin môn khác nên bản báo cáo không sao chép tên môn, tên đề tài hoặc danh sách thành viên của mẫu. Tên giảng viên, tên sinh viên, MSSV và lớp chưa được cung cấp; bìa không tự gán các thông tin này. Có thể bổ sung tại `partials/title.tex` trước khi nộp.
+Bìa dùng môn Data Mining (CO3029), giảng viên hướng dẫn ThS. Bùi Tiến Đức. Thông tin sinh viên, MSSV và lớp chưa được cung cấp; bảng phân công để trống để nhóm điền trước khi nộp.
 
 ## Phạm vi kết quả
 
